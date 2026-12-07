@@ -1,10 +1,6 @@
 # Online Examination & Assessment System
 
-A Java-based console application designed to simplify online examinations through automated evaluation, student performance tracking, and administrative exam management.
-
-## Overview
-
-The Online Examination & Assessment System provides separate modules for students and administrators. Students can attend multiple-choice examinations, receive automatically calculated scores, and track their performance. Administrators can manage examinations and monitor student results.
+The **Online Examination & Assessment System** is a Java-based application designed to simplify online examination management. It provides separate modules for students and administrators, allowing students to attend MCQ-based examinations, receive automatically calculated scores, and track their performance. Administrators can create examinations, manage examination records, and monitor student results.
 
 ## Features
 
@@ -24,6 +20,23 @@ The Online Examination & Assessment System provides separate modules for student
 - Create new examinations
 - View all student examination results
 - View exam-wise performance summaries
+
+## Screenshots
+
+### Student Dashboard
+![Student Dashboard](Screenshots/student-dashboard.png)
+
+### Available Examinations
+![Available Exams](Screenshots/available-exams.png)
+
+### Examination Result
+![Examination Result](Screenshots/exam-result.png)
+
+### Student Performance Report
+![Performance Report](Screenshots/performance-report.png)
+
+### Admin Dashboard
+![Admin Dashboard](Screenshots/admin-dashboard.png)
 
 ## Technology Stack
 
@@ -76,9 +89,7 @@ cd Online-Examination-System
 ```
 
 3. Create the required MySQL database and tables.
-
 4. Configure your MySQL connection credentials in the project's database connection class.
-
 5. Compile the project:
 
 ```bash
