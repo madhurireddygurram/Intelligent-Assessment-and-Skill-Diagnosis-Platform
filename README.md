@@ -5,6 +5,7 @@ The **Online Examination & Assessment System** is a Java-based application desig
 ## Features
 
 ### Student Module
+
 - View all available examinations
 - Attend MCQ-based examinations
 - Submit answers interactively
@@ -13,6 +14,7 @@ The **Online Examination & Assessment System** is a Java-based application desig
 - View individual performance reports
 
 ### Admin Module
+
 - View total registered students
 - View student details
 - View total available examinations
@@ -24,19 +26,24 @@ The **Online Examination & Assessment System** is a Java-based application desig
 ## Screenshots
 
 ### Student Dashboard
-![Student Dashboard](Screenshots/student-dashboard.png)
+
+![Student Dashboard](Screenshots/Student-Dashboard.png)
 
 ### Available Examinations
-![Available Exams](Screenshots/available-exams.png)
+
+![Available Exams](Screenshots/Available-Exams.png)
 
 ### Examination Result
-![Examination Result](Screenshots/exam-result.png)
+
+![Examination Result](Screenshots/Exam-Result.png)
 
 ### Student Performance Report
-![Performance Report](Screenshots/performance-report.png)
+
+![Student Performance Report](Screenshots/Student-Performance-Report.png)
 
 ### Admin Dashboard
-![Admin Dashboard](Screenshots/admin-dashboard.png)
+
+![Admin Dashboard](Screenshots/Admin-Dashboard.png)
 
 ## Technology Stack
 
@@ -51,14 +58,26 @@ The **Online Examination & Assessment System** is a Java-based application desig
 ## Project Structure
 
 ```text
-src/
- └── main/
-     └── java/
-         └── com/exam/
-             ├── app/
-             ├── dao/
-             ├── model/
-             └── service/
+Online-Examination-System/
+│
+├── Screenshots/
+│   ├── Admin-Dashboard.png
+│   ├── Available-Exams.png
+│   ├── Exam-Result.png
+│   ├── Student-Dashboard.png
+│   └── Student-Performance-Report.png
+│
+├── src/
+│   └── main/
+│       └── java/
+│           └── com/exam/
+│               ├── app/
+│               ├── dao/
+│               ├── model/
+│               └── service/
+│
+├── pom.xml
+└── README.md
 ```
 
 - **app:** Application entry points and dashboards
@@ -69,28 +88,31 @@ src/
 ## How to Run
 
 ### Prerequisites
-- Java Development Kit
+
+- Java Development Kit (JDK)
 - MySQL Server
 - Apache Maven
 - Visual Studio Code or another Java IDE
 
 ### Setup
 
-1. Clone the repository:
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/madhurireddygurram/Online-Examination-System.git
 ```
 
-2. Open the project directory:
+**2. Open the project directory**
 
 ```bash
 cd Online-Examination-System
 ```
 
-3. Create the required MySQL database and tables.
-4. Configure your MySQL connection credentials in the project's database connection class.
-5. Compile the project:
+**3. Create the required MySQL database and tables.**
+
+**4. Configure your MySQL connection credentials** in the project's database connection class.
+
+**5. Compile the project**
 
 ```bash
 mvn clean compile
