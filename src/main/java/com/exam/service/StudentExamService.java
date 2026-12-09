@@ -1,3 +1,4 @@
+
 package com.exam.service;
 
 import com.exam.dao.StudentAnswerDAO;
@@ -15,11 +16,13 @@ public class StudentExamService {
     private StudentAnswerDAO answerDAO = new StudentAnswerDAO();
     private ExamAttemptDAO attemptDAO = new ExamAttemptDAO();
     private QuestionDAO questionDAO = new QuestionDAO();
+    private ExamResultService resultService = new ExamResultService();
 
     // Get questions without revealing correct answers
     public List<Question> getExamQuestions(int examId) throws SQLException {
 
-        List<Question> questions = questionDAO.getQuestionsByExamId(examId);
+        List<Question> questions =
+                questionDAO.getQuestionsByExamId(examId);
 
         for (Question question : questions) {
             question.setCorrectOption(' ');
@@ -43,10 +46,24 @@ public class StudentExamService {
             return false;
         }
 
-        ExamAttempt attempt = attemptDAO.getAttemptById(answer.getAttemptId());
+        ExamAttempt attempt =
+                attemptDAO.getAttemptById(answer.getAttemptId());
 
-        if (attempt == null || !"IN_PROGRESS".equals(attempt.getStatus())) {
+        if (attempt == null ||
+                !"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
+
             System.out.println("Exam attempt is not active.");
+            return false;
+        }
+
+        // Check whether examination time has expired
+        boolean expired =
+                resultService.autoSubmitIfTimeExpired(
+                        answer.getAttemptId()
+                );
+
+        if (expired) {
+            System.out.println("Time expired. Your exam has been submitted.");
             return false;
         }
 

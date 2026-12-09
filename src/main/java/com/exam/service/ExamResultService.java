@@ -1,15 +1,21 @@
+
 package com.exam.service;
 
 import com.exam.db.DBConnection;
+import com.exam.model.Exam;
 import com.exam.model.ExamAttempt;
 import com.exam.dao.ExamAttemptDAO;
+import com.exam.dao.ExamDAO;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 
 public class ExamResultService {
 
     private ExamAttemptDAO attemptDAO = new ExamAttemptDAO();
+    private ExamDAO examDAO = new ExamDAO();
 
+    // Existing examination evaluation method
     public int evaluateExam(int attemptId) throws SQLException {
 
         ExamAttempt attempt = attemptDAO.getAttemptById(attemptId);
@@ -85,5 +91,42 @@ public class ExamResultService {
                 con.setAutoCommit(true);
             }
         }
+    }
+
+    // Automatically submit an examination after its deadline
+    public boolean autoSubmitIfTimeExpired(int attemptId)
+            throws SQLException {
+
+        ExamAttempt attempt = attemptDAO.getAttemptById(attemptId);
+
+        if (attempt == null) {
+            throw new IllegalArgumentException("Invalid attempt ID.");
+        }
+
+        if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
+            return false;
+        }
+
+        Exam exam = examDAO.getExamById(attempt.getExamId());
+
+        if (exam == null || attempt.getStartedAt() == null) {
+            throw new IllegalStateException(
+                    "Exam or examination start time not found."
+            );
+        }
+
+        LocalDateTime deadline = attempt.getStartedAt()
+                .plusMinutes(exam.getDurationMinutes());
+
+        if (LocalDateTime.now().isBefore(deadline)) {
+            return false;
+        }
+
+        evaluateExam(attemptId);
+
+        System.out.println("Examination time expired!");
+        System.out.println("Your examination was automatically submitted.");
+
+        return true;
     }
 }

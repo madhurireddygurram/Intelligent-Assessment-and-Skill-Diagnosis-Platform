@@ -10,8 +10,19 @@ import java.util.List;
 
 public class QuestionService {
 
-    private QuestionDAO questionDAO = new QuestionDAO();
-    private ExamDAO examDAO = new ExamDAO();
+    private final QuestionDAO questionDAO;
+    private final ExamDAO examDAO;
+
+    // Used by the actual application
+    public QuestionService() {
+        this(new QuestionDAO(), new ExamDAO());
+    }
+
+    // Used for testing with mock DAO objects
+    public QuestionService(QuestionDAO questionDAO, ExamDAO examDAO) {
+        this.questionDAO = questionDAO;
+        this.examDAO = examDAO;
+    }
 
     // Add a question to an existing exam
     public boolean addQuestion(Question question) throws SQLException {
