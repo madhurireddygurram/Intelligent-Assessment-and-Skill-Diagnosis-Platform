@@ -1,9 +1,11 @@
+
 package com.exam.service;
 
 import com.exam.dao.ExamDAO;
 import com.exam.model.Exam;
 
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class ExamService {
@@ -29,6 +31,11 @@ public class ExamService {
             return false;
         }
 
+        if (!isValidSchedule(exam.getStartTime(), exam.getEndTime())) {
+            System.out.println("End time must be after start time.");
+            return false;
+        }
+
         return examDAO.createExam(exam);
     }
 
@@ -45,5 +52,65 @@ public class ExamService {
         }
 
         return examDAO.getExamById(examId);
+    }
+
+    // Update exam schedule
+    public boolean updateExamSchedule(
+            int examId,
+            LocalDateTime startTime,
+            LocalDateTime endTime) throws SQLException {
+
+        if (examId <= 0) {
+            return false;
+        }
+
+        if (!isValidSchedule(startTime, endTime)) {
+            return false;
+        }
+
+        return examDAO.updateExamSchedule(
+                examId, startTime, endTime);
+    }
+
+    // Check whether schedule is valid
+    private boolean isValidSchedule(
+            LocalDateTime startTime,
+            LocalDateTime endTime) {
+
+        // Both null means always available
+        if (startTime == null && endTime == null) {
+            return true;
+        }
+
+        // Both values must be provided together
+        if (startTime == null || endTime == null) {
+            return false;
+        }
+
+        return endTime.isAfter(startTime);
+    }
+
+    // Check whether student can access the exam now
+    public boolean isExamAvailable(Exam exam) {
+
+        if (exam == null) {
+            return false;
+        }
+
+        // No schedule means always available
+        if (exam.getStartTime() == null &&
+                exam.getEndTime() == null) {
+            return true;
+        }
+
+        if (exam.getStartTime() == null ||
+                exam.getEndTime() == null) {
+            return false;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        return !now.isBefore(exam.getStartTime()) &&
+                !now.isAfter(exam.getEndTime());
     }
 }

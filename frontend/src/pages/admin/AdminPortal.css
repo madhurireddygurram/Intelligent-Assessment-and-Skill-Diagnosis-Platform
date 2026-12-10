@@ -1,0 +1,356 @@
+.admin-hero-banner {
+  background: linear-gradient(135deg, #134e4a 0%, #0d9488 100%);
+  border-radius: var(--radius-xl);
+  padding: 26px 30px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-md);
+}
+
+.admin-stats-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.admin-stats-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.admin-two-col > * {
+  min-width: 0;
+}
+
+/* Manage Examinations Responsive Layout */
+.admin-exams-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.admin-exams-layout > * {
+  min-width: 0;
+}
+
+.admin-create-exam-card {
+  position: sticky;
+  top: 90px;
+}
+
+.exam-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.exam-admin-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.exam-admin-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.exam-admin-card-title-group {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.exam-admin-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.exam-admin-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-ink-900);
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.exam-admin-description {
+  font-size: 13.5px;
+  color: var(--color-ink-600);
+  line-height: 1.55;
+}
+
+.exam-admin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-600);
+}
+
+.exam-admin-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.exam-schedule-panel {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.exam-schedule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.exam-schedule-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-ink-900);
+}
+
+.schedule-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink-700);
+  cursor: pointer;
+  user-select: none;
+}
+
+.schedule-toggle-label input[type='checkbox'] {
+  accent-color: var(--color-teal-600);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.schedule-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.schedule-inputs-grid .form-control {
+  min-width: 0;
+  max-width: 100%;
+  background: var(--color-surface);
+}
+
+.exam-schedule-always-note {
+  font-size: 13px;
+  color: var(--color-ink-600);
+  line-height: 1.5;
+}
+
+.exam-schedule-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.exam-schedule-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.exam-schedule-feedback.is-success {
+  color: var(--color-emerald-700);
+}
+
+.exam-schedule-feedback.is-error {
+  color: var(--color-rose-600);
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.question-item-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.question-options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.question-option-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  font-size: 13.5px;
+  color: var(--color-ink-700);
+}
+
+.question-option-key {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-ink-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.bar-chart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bar-chart-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar-chart-track {
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-subtle);
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-chart-fill-high {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #c7d2fe;
+  border-radius: var(--radius-full);
+}
+
+.bar-chart-fill-avg {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--color-primary-600);
+  border-radius: var(--radius-full);
+}
+
+@media (max-width: 1200px) {
+  .admin-stats-grid-5 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 1120px) {
+  .admin-exams-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-create-exam-card {
+    position: static;
+  }
+}
+
+@media (max-width: 960px) {
+  .admin-two-col,
+  .charts-grid,
+  .admin-stats-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-stats-grid-5,
+  .admin-form-grid,
+  .question-options-grid,
+  .schedule-inputs-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-hero-banner {
+    padding: 22px 20px;
+  }
+
+  .exam-admin-card {
+    padding: 18px;
+  }
+
+  .exam-admin-card-actions {
+    width: 100%;
+  }
+
+  .exam-admin-card-actions .btn {
+    width: 100%;
+  }
+
+  .exam-schedule-footer .btn {
+    width: 100%;
+  }
+}
+

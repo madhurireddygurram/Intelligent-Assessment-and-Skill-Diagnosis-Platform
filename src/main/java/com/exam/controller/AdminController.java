@@ -28,18 +28,25 @@ public class AdminController {
             @Valid @RequestBody AdminRegisterRequest request)
             throws SQLException {
 
+        String trimmedName = request.name().trim();
+        String trimmedEmail = request.email().trim();
+
         Admin admin = new Admin(
                 0,
-                request.name(),
-                request.email(),
+                trimmedName,
+                trimmedEmail,
                 request.password()
         );
 
         boolean registered = adminService.registerAdmin(admin);
 
         if (!registered) {
+            if (adminService.emailExists(trimmedEmail)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body("This email is already registered. Please sign in or use another email.");
+            }
             return ResponseEntity.badRequest()
-                    .body("Admin registration failed. Check the details or email.");
+                    .body("Please check your registration details. Password must be at least 6 characters.");
         }
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -52,14 +59,20 @@ public class AdminController {
             @Valid @RequestBody AdminLoginRequest request)
             throws SQLException {
 
+        String trimmedEmail = request.email().trim();
+
         Admin admin = adminService.loginAdmin(
-                request.email(),
+                trimmedEmail,
                 request.password()
         );
 
         if (admin == null) {
+            if (!adminService.emailExists(trimmedEmail)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("No account found with this email. Please register first.");
+            }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("Invalid email or password.");
+                    .body("Incorrect password. Please try again.");
         }
 
         return ResponseEntity.ok(toResponse(admin));

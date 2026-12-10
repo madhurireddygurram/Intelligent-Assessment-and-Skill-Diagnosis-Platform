@@ -49,4 +49,12 @@ public class AdminService {
 
         return adminDAO.loginAdmin(email, password);
     }
+
+    // Check whether admin email already exists
+    public boolean emailExists(String email) throws SQLException {
+        if (email == null || email.trim().isEmpty()) {
+            return false;
+        }
+        return adminDAO.emailExists(email.trim());
+    }
 }

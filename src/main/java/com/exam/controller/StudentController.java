@@ -29,18 +29,25 @@ public class StudentController {
             @Valid @RequestBody StudentRegisterRequest request)
             throws SQLException {
 
+        String trimmedName = request.name().trim();
+        String trimmedEmail = request.email().trim();
+
         Student student = new Student(
                 0,
-                request.name(),
-                request.email(),
+                trimmedName,
+                trimmedEmail,
                 request.password()
         );
 
         boolean registered = studentService.registerStudent(student);
 
         if (!registered) {
+            if (studentService.emailExists(trimmedEmail)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body("This email is already registered. Please sign in or use another email.");
+            }
             return ResponseEntity.badRequest()
-                    .body("Registration failed. Email may already exist or details are invalid.");
+                    .body("Please check your registration details. Password must be at least 6 characters.");
         }
 
         StudentResponse response = new StudentResponse(
@@ -58,14 +65,20 @@ public class StudentController {
             @Valid @RequestBody StudentLoginRequest request)
             throws SQLException {
 
+        String trimmedEmail = request.email().trim();
+
         Student student = studentService.loginStudent(
-                request.email(),
+                trimmedEmail,
                 request.password()
         );
 
         if (student == null) {
+            if (!studentService.emailExists(trimmedEmail)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body("No account found with this email. Please register first.");
+            }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("Invalid email or password.");
+                    .body("Incorrect password. Please try again.");
         }
 
         StudentResponse response = new StudentResponse(

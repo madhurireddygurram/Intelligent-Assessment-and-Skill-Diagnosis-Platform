@@ -48,6 +48,14 @@ public class StudentService {
         return studentDAO.loginStudent(email, password);
     }
 
+    // Check whether student email already exists
+    public boolean emailExists(String email) throws SQLException {
+        if (email == null || email.trim().isEmpty()) {
+            return false;
+        }
+        return studentDAO.emailExists(email.trim());
+    }
+
     // Get all students
     public List<Student> getAllStudents() throws SQLException {
         return studentDAO.getAllStudents();
