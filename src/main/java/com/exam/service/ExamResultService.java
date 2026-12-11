@@ -9,8 +9,11 @@ import com.exam.dao.ExamDAO;
 
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 public class ExamResultService {
+
+    private static final ZoneId INDIA_ZONE = ZoneId.of("Asia/Kolkata");
 
     private ExamAttemptDAO attemptDAO = new ExamAttemptDAO();
     private ExamDAO examDAO = new ExamDAO();
@@ -18,15 +21,12 @@ public class ExamResultService {
     // Existing examination evaluation method
     public int evaluateExam(int attemptId) throws SQLException {
 
-        ExamAttempt attempt = attemptDAO.getAttemptById(attemptId);
-
-        if (attempt == null) {
-            throw new IllegalArgumentException("Invalid attempt ID.");
-        }
-
-        if (!"IN_PROGRESS".equals(attempt.getStatus())) {
-            throw new IllegalStateException("Exam has already been submitted.");
-        }
+        String lockSql = """
+                SELECT student_id, exam_id, status
+                FROM exam_attempts
+                WHERE attempt_id = ?
+                FOR UPDATE
+                """;
 
         String sql = """
                 SELECT COALESCE(SUM(q.marks), 0) AS score
@@ -49,11 +49,31 @@ public class ExamResultService {
             con.setAutoCommit(false);
 
             try {
+                int examId;
+
+                try (PreparedStatement lockPs = con.prepareStatement(lockSql)) {
+                    lockPs.setInt(1, attemptId);
+
+                    try (ResultSet rs = lockPs.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new IllegalArgumentException("Invalid attempt ID.");
+                        }
+
+                        examId = rs.getInt("exam_id");
+                        String status = rs.getString("status");
+
+                        if (!"IN_PROGRESS".equalsIgnoreCase(status)) {
+                            throw new IllegalStateException(
+                                    "Exam has already been submitted or closed.");
+                        }
+                    }
+                }
+
                 int score;
 
                 try (PreparedStatement ps = con.prepareStatement(sql)) {
                     ps.setInt(1, attemptId);
-                    ps.setInt(2, attempt.getExamId());
+                    ps.setInt(2, examId);
 
                     try (ResultSet rs = ps.executeQuery()) {
                         rs.next();
@@ -66,7 +86,8 @@ public class ExamResultService {
                     ps.setInt(2, attemptId);
 
                     if (ps.executeUpdate() != 1) {
-                        throw new SQLException("Unable to submit exam.");
+                        throw new IllegalStateException(
+                                "Exam has already been submitted or closed.");
                     }
                 }
 
@@ -115,14 +136,23 @@ public class ExamResultService {
             );
         }
 
-        LocalDateTime deadline = attempt.getStartedAt()
+        LocalDateTime durationDeadline = attempt.getStartedAt()
                 .plusMinutes(exam.getDurationMinutes());
 
-        if (LocalDateTime.now().isBefore(deadline)) {
+        LocalDateTime deadline = (exam.getEndTime() != null &&
+                exam.getEndTime().isBefore(durationDeadline))
+                ? exam.getEndTime()
+                : durationDeadline;
+
+        if (LocalDateTime.now(INDIA_ZONE).isBefore(deadline)) {
             return false;
         }
 
-        evaluateExam(attemptId);
+        try {
+            evaluateExam(attemptId);
+        } catch (IllegalStateException e) {
+            return false;
+        }
 
         System.out.println("Examination time expired!");
         System.out.println("Your examination was automatically submitted.");

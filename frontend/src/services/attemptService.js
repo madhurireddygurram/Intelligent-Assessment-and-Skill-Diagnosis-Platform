@@ -1,3 +1,4 @@
+
 import apiClient from './apiClient';
 
 export const attemptService = {
@@ -26,6 +27,20 @@ export const attemptService = {
     return data;
   },
 
+  async sendHeartbeat(attemptId) {
+    const { data } = await apiClient.post(
+      `/api/attempts/${attemptId}/heartbeat`
+    );
+    return data;
+  },
+
+  async exitExam(attemptId) {
+    const { data } = await apiClient.post(
+      `/api/attempts/${attemptId}/exit`
+    );
+    return data;
+  },
+
   async submitExam(attemptId) {
     const { data } = await apiClient.post(`/api/attempts/${attemptId}/submit`);
     return data;
@@ -36,4 +51,3 @@ export const attemptService = {
     return data;
   },
 };
-

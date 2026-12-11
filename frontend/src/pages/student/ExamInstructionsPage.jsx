@@ -26,6 +26,7 @@ export function ExamInstructionsPage() {
 
   const [exam, setExam] = useState(location.state?.exam || null);
   const [activeAttempt, setActiveAttempt] = useState(null);
+  const [closedAttempt, setClosedAttempt] = useState(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
@@ -40,15 +41,23 @@ export function ExamInstructionsPage() {
       ]);
       setExam(examData);
 
-      const ongoing = Array.isArray(attempts)
-        ? attempts.find(
-            (a) =>
-              Number(a.examId) === Number(examId) &&
-              String(a.status).toUpperCase() === 'IN_PROGRESS' &&
-              Number(a.remainingSeconds) > 0
-          )
-        : null;
+      const examAttempts = Array.isArray(attempts)
+        ? attempts.filter((a) => Number(a.examId) === Number(examId))
+        : [];
+
+      const ongoing = examAttempts.find(
+        (a) =>
+          String(a.status).toUpperCase() === 'IN_PROGRESS' &&
+          Number(a.remainingSeconds) > 0
+      );
       setActiveAttempt(ongoing || null);
+
+      const finished = !ongoing
+        ? examAttempts.find(
+            (a) => String(a.status).toUpperCase() !== 'IN_PROGRESS'
+          ) || examAttempts[0]
+        : null;
+      setClosedAttempt(finished || null);
     } catch (err) {
       setError(extractApiError(err, 'Unable to load examination details.'));
     } finally {
@@ -208,27 +217,51 @@ export function ExamInstructionsPage() {
                   Resume Active Attempt
                 </Link>
               </div>
-            ) : null}
-
-            <button
-              type="button"
-              className="btn btn-primary btn-lg"
-              style={{ width: '100%' }}
-              onClick={handleStartExam}
-              disabled={starting}
-            >
-              {starting ? (
-                <>
-                  <span className="spinner" style={{ width: 18, height: 18, borderTopColor: '#ffffff' }} />
-                  <span>Starting Attempt...</span>
-                </>
-              ) : (
-                <>
-                  <PlayCircle size={18} />
-                  <span>{activeAttempt ? 'Start New Attempt' : 'Start Examination'}</span>
-                </>
-              )}
-            </button>
+            ) : closedAttempt ? (
+              <div className="alert alert-warning" style={{ flexDirection: 'column', gap: '8px' }}>
+                <div style={{ fontWeight: 600 }}>
+                  Already Attempted (#{closedAttempt.attemptId})
+                </div>
+                <div style={{ fontSize: '13px' }}>
+                  Status:{' '}
+                  <strong>
+                    {String(closedAttempt.status).toUpperCase() === 'ABANDONED'
+                      ? 'Abandoned'
+                      : String(closedAttempt.status).toUpperCase() === 'SUBMITTED'
+                        ? 'Submitted'
+                        : closedAttempt.status}
+                  </strong>
+                  . Multiple attempts are not allowed for this examination.
+                </div>
+                <Link
+                  to="/student/history"
+                  className="btn btn-secondary btn-sm"
+                  style={{ alignSelf: 'flex-start' }}
+                >
+                  View Exam History
+                </Link>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary btn-lg"
+                style={{ width: '100%' }}
+                onClick={handleStartExam}
+                disabled={starting}
+              >
+                {starting ? (
+                  <>
+                    <span className="spinner" style={{ width: 18, height: 18, borderTopColor: '#ffffff' }} />
+                    <span>Starting Attempt...</span>
+                  </>
+                ) : (
+                  <>
+                    <PlayCircle size={18} />
+                    <span>Start Examination</span>
+                  </>
+                )}
+              </button>
+            )}
           </aside>
         </div>
       ) : null}

@@ -8,12 +8,13 @@ export function StatusBadge({ status }) {
     badgeClass = 'badge-success';
   } else if (normalized === 'IN_PROGRESS' || normalized === 'PENDING') {
     badgeClass = 'badge-warning';
-  } else if (normalized === 'FAIL' || normalized === 'EXPIRED') {
+  } else if (normalized === 'FAIL' || normalized === 'EXPIRED' || normalized === 'ABANDONED') {
     badgeClass = 'badge-danger';
   }
 
   if (normalized === 'IN_PROGRESS') label = 'In Progress';
   if (normalized === 'SUBMITTED') label = 'Submitted';
+  if (normalized === 'ABANDONED') label = 'Abandoned';
 
   return <span className={`badge ${badgeClass}`}>{label}</span>;
 }

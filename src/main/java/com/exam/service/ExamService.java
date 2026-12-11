@@ -6,9 +6,12 @@ import com.exam.model.Exam;
 
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 public class ExamService {
+
+    private static final ZoneId INDIA_ZONE = ZoneId.of("Asia/Kolkata");
 
     private ExamDAO examDAO = new ExamDAO();
 
@@ -108,7 +111,7 @@ public class ExamService {
             return false;
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(INDIA_ZONE);
 
         return !now.isBefore(exam.getStartTime()) &&
                 !now.isAfter(exam.getEndTime());

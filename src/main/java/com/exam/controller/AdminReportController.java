@@ -57,7 +57,9 @@ public class AdminReportController {
                     exam == null ? 0 : exam.getTotalMarks();
 
             Double percentage = null;
-            String result = "IN_PROGRESS";
+            String result = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
+                    ? "ABANDONED"
+                    : "IN_PROGRESS";
 
             if ("SUBMITTED".equalsIgnoreCase(attempt.getStatus())) {
 

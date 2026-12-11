@@ -1,3 +1,4 @@
+
 package com.exam.app;
 
 import com.exam.model.Exam;
@@ -10,10 +11,11 @@ import com.exam.service.ExamAttemptService;
 import com.exam.service.StudentExamService;
 import com.exam.service.ExamResultService;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class StudentExamWorkflowTest {
 
@@ -27,10 +29,16 @@ public class StudentExamWorkflowTest {
         StudentExamService studentExamService = new StudentExamService();
         ExamResultService resultService = new ExamResultService();
 
-        ScheduledExecutorService timer = null;
+        ScheduledExecutorService scheduler = null;
         ExecutorService inputExecutor = null;
 
-        AtomicReference<String> latestInput = new AtomicReference<>();
+        ScheduledFuture<?> countdown = null;
+        ScheduledFuture<?> heartbeat = null;
+
+        int attemptId = -1;
+        boolean examFinished = false;
+
+        inputQueue.clear();
 
         try {
 
@@ -43,21 +51,49 @@ public class StudentExamWorkflowTest {
                 System.out.println("--------------------");
             }
 
-            int attemptId = attemptService.startExam(studentId, examId);
+            // Start examination.
+            attemptId = attemptService.startExam(studentId, examId);
 
             if (attemptId == -1) {
-                System.out.println("Unable to start exam.");
+                System.out.println(
+                        "Unable to start exam. Invalid student or exam."
+                );
+                return;
+            }
+
+            if (attemptId == -2) {
+                System.out.println(
+                        "You have already attempted this examination. Multiple attempts are not allowed."
+                );
+                return;
+            }
+
+            if (attemptId == -3) {
+                System.out.println(
+                        "This exam is currently unavailable due to its schedule."
+                );
+                return;
+            }
+
+            if (attemptId <= 0) {
+                System.out.println("Unable to start examination.");
                 return;
             }
 
             System.out.println("\nExam Started Successfully!");
             System.out.println("Attempt ID: " + attemptId);
 
+            // Retrieve questions.
             List<Question> questions =
                     studentExamService.getExamQuestions(examId);
 
             if (questions.isEmpty()) {
-                System.out.println("No questions available.");
+
+                System.out.println(
+                        "No questions are available. Your attempt will be abandoned."
+                );
+
+                attemptService.abandonAttempt(attemptId);
                 return;
             }
 
@@ -69,8 +105,11 @@ public class StudentExamWorkflowTest {
             });
 
             inputExecutor.submit(() -> {
+
                 while (!Thread.currentThread().isInterrupted()) {
+
                     try {
+
                         if (!sc.hasNextLine()) {
                             break;
                         }
@@ -78,20 +117,24 @@ public class StudentExamWorkflowTest {
                         inputQueue.put(sc.nextLine());
 
                     } catch (InterruptedException e) {
+
                         Thread.currentThread().interrupt();
                         break;
                     }
                 }
             });
 
-            // Start countdown scheduler.
-            timer = Executors.newSingleThreadScheduledExecutor();
+            // Start scheduler.
+            scheduler = Executors.newScheduledThreadPool(2);
+            final int activeAttemptId = attemptId;
 
             long initialSeconds =
                     attemptService.getRemainingSeconds(attemptId);
 
             if (initialSeconds <= 0) {
+
                 resultService.autoSubmitIfTimeExpired(attemptId);
+
                 System.out.println("Exam time has expired.");
                 return;
             }
@@ -99,10 +142,12 @@ public class StudentExamWorkflowTest {
             long deadline = System.nanoTime() +
                     TimeUnit.SECONDS.toNanos(initialSeconds);
 
-            AtomicReference<Long> remainingSeconds =
-                    new AtomicReference<>(initialSeconds);
+            AtomicLong remainingSeconds =
+                    new AtomicLong(initialSeconds);
 
-            ScheduledFuture<?> countdown = timer.scheduleAtFixedRate(() -> {
+            // Countdown timer.
+            countdown = scheduler.scheduleAtFixedRate(() -> {
+
                 long remaining = Math.max(
                         0,
                         TimeUnit.NANOSECONDS.toSeconds(
@@ -114,15 +159,40 @@ public class StudentExamWorkflowTest {
 
             }, 0, 1, TimeUnit.SECONDS);
 
-            boolean examFinished = false;
+            // Heartbeat: update activity every 15 seconds.
+            heartbeat = scheduler.scheduleAtFixedRate(() -> {
 
+                try {
+
+                    boolean updated =
+                           attemptService.updateLastActivity(activeAttemptId);
+
+                    if (!updated) {
+                        System.out.println(
+                                "\nAttempt is no longer active."
+                        );
+                    }
+
+                } catch (Exception e) {
+
+                    System.out.println(
+                            "\nHeartbeat error: " + e.getMessage()
+                    );
+                }
+
+            }, 15, 15, TimeUnit.SECONDS);
+
+            // Display questions and collect answers.
             for (Question question : questions) {
 
                 if (examFinished) {
                     break;
                 }
 
-                System.out.println("\n\n" + question.getQuestionText());
+                System.out.println(
+                        "\n\n" + question.getQuestionText()
+                );
+
                 System.out.println("A. " + question.getOptionA());
                 System.out.println("B. " + question.getOptionB());
                 System.out.println("C. " + question.getOptionC());
@@ -134,12 +204,15 @@ public class StudentExamWorkflowTest {
 
                     long remaining = remainingSeconds.get();
 
+                    // Check timer expiry.
                     if (remaining <= 0) {
+
                         System.out.println(
                                 "\nTime is up! Automatically submitting exam..."
                         );
 
                         resultService.autoSubmitIfTimeExpired(attemptId);
+
                         examFinished = true;
                         break;
                     }
@@ -148,7 +221,7 @@ public class StudentExamWorkflowTest {
                     long seconds = remaining % 60;
 
                     System.out.printf(
-                            "\rTime Remaining: %02d:%02d | Enter answer (A/B/C/D): ",
+                            "\rTime Remaining: %02d:%02d | Enter answer (A/B/C/D) or X to exit: ",
                             minutes,
                             seconds
                     );
@@ -166,11 +239,32 @@ public class StudentExamWorkflowTest {
 
                     input = input.trim().toUpperCase();
 
+                    // Explicit exit.
+                    if ("X".equals(input)) {
+
+                        boolean abandoned =
+                                attemptService.abandonAttempt(attemptId);
+
+                        if (abandoned) {
+                            System.out.println(
+                                    "\nYou exited the examination. Status: ABANDONED"
+                            );
+                        } else {
+                            System.out.println(
+                                    "\nUnable to abandon. The attempt may already be completed or inactive."
+                            );
+                        }
+
+                        examFinished = true;
+                        break;
+                    }
+
+                    // Validate answer.
                     if (input.length() != 1 ||
                             !"ABCD".contains(input)) {
 
                         System.out.println(
-                                "\nInvalid choice! Enter A, B, C or D."
+                                "\nInvalid choice! Enter A, B, C, D or X."
                         );
 
                         continue;
@@ -201,15 +295,22 @@ public class StudentExamWorkflowTest {
                         }
 
                         System.out.println(
-                                "\nAnswer could not be saved."
+                                "\nAnswer could not be saved. Please try again."
                         );
                     }
                 }
             }
 
-            countdown.cancel(false);
+            // Stop countdown and heartbeat.
+            if (countdown != null) {
+                countdown.cancel(false);
+            }
 
-            // Stop countdown and submit remaining exam.
+            if (heartbeat != null) {
+                heartbeat.cancel(false);
+            }
+
+            // Submit only if the attempt is still active.
             ExamAttempt attempt =
                     attemptService.getAttemptById(attemptId);
 
@@ -237,9 +338,18 @@ public class StudentExamWorkflowTest {
                 System.out.println("Score: " + attempt.getScore());
                 System.out.println("Status: " + attempt.getStatus());
 
-                System.out.println(
-                        "Exam Submitted Successfully!"
-                );
+                if ("SUBMITTED".equalsIgnoreCase(attempt.getStatus())) {
+
+                    System.out.println(
+                            "Exam Submitted Successfully!"
+                    );
+
+                } else if ("ABANDONED".equalsIgnoreCase(attempt.getStatus())) {
+
+                    System.out.println(
+                            "Examination was abandoned. Another attempt is not allowed."
+                    );
+                }
 
                 System.out.println(
                         "========================================"
@@ -252,10 +362,43 @@ public class StudentExamWorkflowTest {
                     "\nExamination Error: " + e.getMessage()
             );
 
+            // If an unexpected error occurs, try to abandon
+            // the still-active attempt.
+            if (attemptId > 0) {
+
+                try {
+
+                    ExamAttempt attempt =
+                            attemptService.getAttemptById(attemptId);
+
+                    if (attempt != null &&
+                            "IN_PROGRESS".equalsIgnoreCase(
+                                    attempt.getStatus())) {
+
+                        attemptService.abandonAttempt(attemptId);
+                    }
+
+                } catch (Exception abandonError) {
+
+                    System.out.println(
+                            "Could not update attempt status: "
+                                    + abandonError.getMessage()
+                    );
+                }
+            }
+
         } finally {
 
-            if (timer != null) {
-                timer.shutdownNow();
+            if (countdown != null) {
+                countdown.cancel(true);
+            }
+
+            if (heartbeat != null) {
+                heartbeat.cancel(true);
+            }
+
+            if (scheduler != null) {
+                scheduler.shutdownNow();
             }
 
             if (inputExecutor != null) {

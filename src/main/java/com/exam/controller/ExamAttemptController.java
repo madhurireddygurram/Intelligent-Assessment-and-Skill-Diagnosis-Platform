@@ -32,17 +32,20 @@ public class ExamAttemptController {
     private final ExamResultService resultService =
             new ExamResultService();
 
-    // 1. Start an examination
+    // Start an exam with one-attempt-only restriction.
     @PostMapping("/start")
     public ResponseEntity<?> startExam(
             @RequestBody StartExamRequest request) throws SQLException {
 
         int attemptId = attemptService.startExam(
-                request.studentId(),
-                request.examId()
-        );
+                request.studentId(), request.examId());
 
         if (attemptId == -2) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("You have already attempted this examination. Multiple attempts are not allowed.");
+        }
+
+        if (attemptId == -3) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body("This exam is currently unavailable. Please check its scheduled start and end times.");
         }
@@ -59,7 +62,7 @@ public class ExamAttemptController {
                 .body(toResponse(attempt));
     }
 
-    // 2. Get a particular examination attempt
+    // Get attempt details.
     @GetMapping("/{attemptId}")
     public ResponseEntity<?> getAttempt(
             @PathVariable int attemptId) throws SQLException {
@@ -74,7 +77,7 @@ public class ExamAttemptController {
         return ResponseEntity.ok(toResponse(attempt));
     }
 
-    // 3. Get questions for an examination attempt
+    // Get questions only for an active attempt.
     @GetMapping("/{attemptId}/questions")
     public ResponseEntity<?> getAttemptQuestions(
             @PathVariable int attemptId) throws SQLException {
@@ -86,18 +89,27 @@ public class ExamAttemptController {
             return ResponseEntity.notFound().build();
         }
 
+        if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
+            String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
+                    ? "This examination attempt was abandoned and cannot be resumed."
+                    : "This examination has already been submitted.";
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(message);
+        }
+
+        if (resultService.autoSubmitIfTimeExpired(attemptId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Examination time expired. Your exam was automatically submitted.");
+        }
+
         return ResponseEntity.ok(
                 studentExamService.getExamQuestions(
-                        attempt.getExamId()
-                )
-        );
+                        attempt.getExamId()));
     }
 
-    // 4. Save a student's answer
+    // Save a student's answer.
     @PostMapping("/answers")
     public ResponseEntity<?> submitAnswer(
-            @RequestBody StudentAnswerRequest request)
-            throws SQLException {
+            @RequestBody StudentAnswerRequest request) throws SQLException {
 
         if (request.selectedOption() == null ||
                 request.selectedOption().trim().length() != 1) {
@@ -107,8 +119,7 @@ public class ExamAttemptController {
         }
 
         char selectedOption = Character.toUpperCase(
-                request.selectedOption().trim().charAt(0)
-        );
+                request.selectedOption().trim().charAt(0));
 
         StudentAnswer answer = new StudentAnswer(
                 0,
@@ -127,11 +138,10 @@ public class ExamAttemptController {
         }
 
         return ResponseEntity.ok(
-                Map.of("message", "Answer saved successfully.")
-        );
+                Map.of("message", "Answer saved successfully."));
     }
 
-    // 5. Get remaining examination time
+    // Get remaining exam time.
     @GetMapping("/{attemptId}/time")
     public ResponseEntity<?> getRemainingTime(
             @PathVariable int attemptId) throws SQLException {
@@ -147,11 +157,83 @@ public class ExamAttemptController {
                 attemptService.getRemainingSeconds(attemptId);
 
         return ResponseEntity.ok(
-                Map.of("remainingSeconds", remainingSeconds)
-        );
+                Map.of("remainingSeconds", remainingSeconds));
     }
 
-    // 6. Submit an examination
+    // Update heartbeat while the student is taking the exam.
+    @PostMapping("/{attemptId}/heartbeat")
+    public ResponseEntity<?> heartbeat(
+            @PathVariable int attemptId) throws SQLException {
+
+        ExamAttempt attempt = attemptService.getAttemptById(attemptId);
+
+        if (attempt == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
+            String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
+                    ? "This examination attempt was abandoned due to inactivity and cannot be resumed."
+                    : "This examination has already been submitted.";
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(message);
+        }
+
+        if (resultService.autoSubmitIfTimeExpired(attemptId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Examination time expired. Your exam was automatically submitted.");
+        }
+
+        boolean updated =
+                attemptService.updateLastActivity(attemptId);
+
+        if (!updated) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("This examination is no longer active.");
+        }
+
+        return ResponseEntity.ok(
+                Map.of("message", "Activity updated successfully."));
+    }
+
+    // Abandon an examination when the student explicitly exits.
+    @PostMapping("/{attemptId}/exit")
+    public ResponseEntity<?> exitExam(
+            @PathVariable int attemptId) throws SQLException {
+
+        ExamAttempt attempt = attemptService.getAttemptById(attemptId);
+
+        if (attempt == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
+            String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
+                    ? "This examination attempt has already been abandoned."
+                    : "This examination has already been submitted.";
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(message);
+        }
+
+        if (resultService.autoSubmitIfTimeExpired(attemptId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Examination time expired. Your exam was automatically submitted.");
+        }
+
+        boolean abandoned =
+                attemptService.abandonAttempt(attemptId);
+
+        if (!abandoned) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("This examination is already completed or inactive.");
+        }
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "message", "Examination abandoned successfully.",
+                        "status", "ABANDONED"
+                ));
+    }
+
+    // Submit an exam.
     @PostMapping("/{attemptId}/submit")
     public ResponseEntity<?> submitExam(
             @PathVariable int attemptId) throws SQLException {
@@ -165,21 +247,25 @@ public class ExamAttemptController {
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("This examination has already been submitted.");
+                    .body("This examination has already been submitted or is no longer active.");
         }
 
-        int score = resultService.evaluateExam(attemptId);
+        try {
+            int score = resultService.evaluateExam(attemptId);
 
-        return ResponseEntity.ok(
-                Map.of(
-                        "attemptId", attemptId,
-                        "score", score,
-                        "status", "SUBMITTED"
-                )
-        );
+            return ResponseEntity.ok(
+                    Map.of(
+                            "attemptId", attemptId,
+                            "score", score,
+                            "status", "SUBMITTED"
+                    ));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("This examination has already been submitted or is no longer active.");
+        }
     }
 
-    // 7. Get all examination attempts of a student
+    // Get all attempts belonging to a student.
     @GetMapping("/student/{studentId}")
     public ResponseEntity<?> getStudentAttempts(
             @PathVariable int studentId) throws SQLException {
@@ -197,22 +283,20 @@ public class ExamAttemptController {
         return ResponseEntity.ok(responses);
     }
 
-    // Convert ExamAttempt model into API response
-    private ExamAttemptResponse toResponse(ExamAttempt attempt)
-            throws SQLException {
+    // Convert ExamAttempt into API response.
+    private ExamAttemptResponse toResponse(
+            ExamAttempt attempt) throws SQLException {
 
         long remainingSeconds =
                 attemptService.getRemainingSeconds(
-                        attempt.getAttemptId()
-                );
+                        attempt.getAttemptId());
 
         return new ExamAttemptResponse(
                 attempt.getAttemptId(),
                 attempt.getStudentId(),
                 attempt.getExamId(),
                 attempt.getStartedAt() == null
-                        ? null
-                        : attempt.getStartedAt().toString(),
+                        ? null : attempt.getStartedAt().toString(),
                 attempt.getStatus(),
                 remainingSeconds
         );

@@ -14,14 +14,21 @@ import java.util.List;
 
 public class ExamAttemptService {
 
-    private final ExamAttemptDAO attemptDAO = new ExamAttemptDAO();
-    private final ExamDAO examDAO = new ExamDAO();
-    private final ExamService examService = new ExamService();
+    private final ExamAttemptDAO attemptDAO =
+            new ExamAttemptDAO();
+
+    private final ExamDAO examDAO =
+            new ExamDAO();
+
+    private final ExamService examService =
+            new ExamService();
 
     private static final ZoneId INDIA_ZONE =
             ZoneId.of("Asia/Kolkata");
 
-    public int startExam(int studentId, int examId) throws SQLException {
+    // Start an exam with one-attempt-only restriction.
+    public int startExam(int studentId, int examId)
+            throws SQLException {
 
         if (studentId <= 0 || examId <= 0) {
             return -1;
@@ -33,88 +40,150 @@ public class ExamAttemptService {
             return -1;
         }
 
-        // Check scheduled availability before creating an attempt
         if (!examService.isExamAvailable(exam)) {
-            return -2;
+            return -3;
         }
 
+        // DAO returns -2 if the student has already attempted.
         return attemptDAO.startExam(studentId, examId);
     }
 
-    public ExamAttempt getAttemptById(int attemptId) throws SQLException {
-
-        if (attemptId <= 0) {
-            return null;
-        }
+    // Get attempt by ID.
+    public ExamAttempt getAttemptById(int attemptId)
+            throws SQLException {
 
         return attemptDAO.getAttemptById(attemptId);
     }
 
+    // Get all attempts belonging to a student.
     public List<ExamAttempt> getAttemptsByStudentId(int studentId)
             throws SQLException {
-
-        if (studentId <= 0) {
-            return List.of();
-        }
 
         return attemptDAO.getAttemptsByStudentId(studentId);
     }
 
-    public LocalDateTime getExamDeadline(int attemptId) throws SQLException {
+    // Get a student's previous attempt for a particular exam.
+    public ExamAttempt getAttemptByStudentAndExam(
+            int studentId, int examId) throws SQLException {
 
-        ExamAttempt attempt = attemptDAO.getAttemptById(attemptId);
+        return attemptDAO.getAttemptByStudentAndExam(
+                studentId, examId);
+    }
+
+    // Update heartbeat for an active attempt.
+    public boolean updateLastActivity(int attemptId)
+            throws SQLException {
+
+        if (attemptId <= 0) {
+            return false;
+        }
+
+        ExamAttempt attempt =
+                attemptDAO.getAttemptById(attemptId);
+
+        if (attempt == null ||
+                !"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
+            return false;
+        }
+
+        // Do not update activity if the exam time has expired.
+        if (isTimeExpired(attemptId)) {
+            return false;
+        }
+
+        return attemptDAO.updateLastActivity(attemptId);
+    }
+
+    // Abandon an active attempt.
+    public boolean abandonAttempt(int attemptId)
+            throws SQLException {
+
+        if (attemptId <= 0) {
+            return false;
+        }
+
+        ExamAttempt attempt =
+                attemptDAO.getAttemptById(attemptId);
+
+        if (attempt == null ||
+                !"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
+            return false;
+        }
+
+        // Do not abandon an attempt whose timer has expired.
+        // It should be handled by automatic submission.
+        if (isTimeExpired(attemptId)) {
+            return false;
+        }
+
+        return attemptDAO.abandonAttempt(attemptId);
+    }
+
+    // Calculate the exam deadline.
+    public LocalDateTime getExamDeadline(int attemptId)
+            throws SQLException {
+
+        ExamAttempt attempt =
+                attemptDAO.getAttemptById(attemptId);
 
         if (attempt == null || attempt.getStartedAt() == null) {
             return null;
         }
 
-        Exam exam = examDAO.getExamById(attempt.getExamId());
+        Exam exam =
+                examDAO.getExamById(attempt.getExamId());
 
         if (exam == null) {
             return null;
         }
 
-        // Normal deadline based on exam duration
         LocalDateTime durationDeadline =
-                attempt.getStartedAt().plusMinutes(exam.getDurationMinutes());
+                attempt.getStartedAt().plusMinutes(
+                        exam.getDurationMinutes());
 
-        // If the exam has no scheduled end time, use normal deadline
-        if (exam.getEndTime() == null) {
-            return durationDeadline;
-        }
+        LocalDateTime examEndTime = exam.getEndTime();
 
-        // Exam cannot continue beyond its scheduled end time
-        if (exam.getEndTime().isBefore(durationDeadline)) {
-            return exam.getEndTime();
+        if (examEndTime != null &&
+                examEndTime.isBefore(durationDeadline)) {
+
+            return examEndTime;
         }
 
         return durationDeadline;
     }
 
-    public long getRemainingSeconds(int attemptId) throws SQLException {
+    // Get remaining time in seconds.
+    public long getRemainingSeconds(int attemptId)
+            throws SQLException {
 
-        ExamAttempt attempt = attemptDAO.getAttemptById(attemptId);
+        ExamAttempt attempt =
+                attemptDAO.getAttemptById(attemptId);
 
-        if (attempt == null || attempt.getStartedAt() == null ||
+        if (attempt == null ||
                 !"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
             return 0;
         }
 
-        LocalDateTime deadline = getExamDeadline(attemptId);
+        LocalDateTime deadline =
+                getExamDeadline(attemptId);
 
         if (deadline == null) {
             return 0;
         }
 
-        long remainingSeconds = Duration.between(
-                LocalDateTime.now(INDIA_ZONE),
-                deadline
-        ).getSeconds();
+        LocalDateTime now =
+                LocalDateTime.now(INDIA_ZONE);
 
-        return Math.max(0, remainingSeconds);
+        long remaining =
+                Duration.between(now, deadline).getSeconds();
+
+        return Math.max(0, remaining);
     }
 
-    public boolean isTimeExpired(int attemptId) throws SQLException {
+    // Check whether the exam time has expired.
+    public boolean isTimeExpired(int attemptId)
+            throws SQLException {
+
         return getRemainingSeconds(attemptId) <= 0;
     }
 }

@@ -90,6 +90,12 @@ export function StudentHistoryPage() {
                 attempts.filter((a) => String(a.status).toUpperCase() === 'IN_PROGRESS').length
               })`,
             },
+            {
+              key: 'ABANDONED',
+              label: `Abandoned (${
+                attempts.filter((a) => String(a.status).toUpperCase() === 'ABANDONED').length
+              })`,
+            },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -188,7 +194,9 @@ export function StudentHistoryPage() {
                           <span style={{ fontSize: '12.5px', color: 'var(--color-ink-500)' }}>
                             {statusUpper === 'SUBMITTED'
                               ? 'Evaluated on server'
-                              : 'Time elapsed'}
+                              : statusUpper === 'ABANDONED'
+                                ? 'Abandoned — No retake'
+                                : 'Time elapsed'}
                           </span>
                         )}
                       </td>
