@@ -6,6 +6,8 @@ public record ExamAttemptResponse(
         int studentId,
         int examId,
         String startedAt,
+        String submittedAt,
+        Integer score,
         String status,
         long remainingSeconds
 ) {}

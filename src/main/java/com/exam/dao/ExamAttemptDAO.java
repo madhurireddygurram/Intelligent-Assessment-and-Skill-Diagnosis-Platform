@@ -12,12 +12,8 @@ public class ExamAttemptDAO {
 
     public int startExam(int studentId, int examId) throws SQLException {
 
-        String lockStudentSQL =
-                "SELECT student_id FROM students WHERE student_id = ? FOR UPDATE";
-
-        String checkAttemptSQL =
-                "SELECT attempt_id FROM exam_attempts " +
-                "WHERE student_id = ? AND exam_id = ? LIMIT 1";
+        String checkStudentSQL =
+                "SELECT student_id FROM students WHERE student_id = ?";
 
         String insertSQL =
                 "INSERT INTO exam_attempts " +
@@ -26,71 +22,39 @@ public class ExamAttemptDAO {
 
         try (Connection con = DBConnection.getConnection()) {
 
-            con.setAutoCommit(false);
+            try (PreparedStatement ps =
+                         con.prepareStatement(checkStudentSQL)) {
 
-            try {
-                try (PreparedStatement ps =
-                             con.prepareStatement(lockStudentSQL)) {
+                ps.setInt(1, studentId);
 
-                    ps.setInt(1, studentId);
-
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            con.rollback();
-                            return -1;
-                        }
-                    }
-                }
-
-                try (PreparedStatement ps =
-                             con.prepareStatement(checkAttemptSQL)) {
-
-                    ps.setInt(1, studentId);
-                    ps.setInt(2, examId);
-
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            con.rollback();
-                            return -2;
-                        }
-                    }
-                }
-
-                try (PreparedStatement ps =
-                             con.prepareStatement(
-                                     insertSQL,
-                                     Statement.RETURN_GENERATED_KEYS)) {
-
-                    ps.setInt(1, studentId);
-                    ps.setInt(2, examId);
-
-                    int rows = ps.executeUpdate();
-
-                    if (rows == 0) {
-                        con.rollback();
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
                         return -1;
                     }
+                }
+            }
 
+            try (PreparedStatement ps =
+                         con.prepareStatement(
+                                 insertSQL,
+                                 Statement.RETURN_GENERATED_KEYS)) {
+
+                ps.setInt(1, studentId);
+                ps.setInt(2, examId);
+
+                int rows = ps.executeUpdate();
+
+                if (rows > 0) {
                     try (ResultSet keys = ps.getGeneratedKeys()) {
                         if (keys.next()) {
-                            int attemptId = keys.getInt(1);
-                            con.commit();
-                            return attemptId;
+                            return keys.getInt(1);
                         }
                     }
                 }
-
-                con.rollback();
-                return -1;
-
-            } catch (SQLException e) {
-                con.rollback();
-                throw e;
-
-            } finally {
-                con.setAutoCommit(true);
             }
         }
+
+        return -1;
     }
 
     public ExamAttempt getAttemptById(int attemptId) throws SQLException {

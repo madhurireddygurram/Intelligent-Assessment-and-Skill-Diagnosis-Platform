@@ -26,7 +26,7 @@ public class ExamAttemptService {
     private static final ZoneId INDIA_ZONE =
             ZoneId.of("Asia/Kolkata");
 
-    // Start an exam with one-attempt-only restriction.
+    // Start a new exam attempt (multiple attempts allowed).
     public int startExam(int studentId, int examId)
             throws SQLException {
 
@@ -44,7 +44,6 @@ public class ExamAttemptService {
             return -3;
         }
 
-        // DAO returns -2 if the student has already attempted.
         return attemptDAO.startExam(studentId, examId);
     }
 

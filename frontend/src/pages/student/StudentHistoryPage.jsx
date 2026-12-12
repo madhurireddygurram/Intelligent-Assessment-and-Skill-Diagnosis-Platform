@@ -195,7 +195,7 @@ export function StudentHistoryPage() {
                             {statusUpper === 'SUBMITTED'
                               ? 'Evaluated on server'
                               : statusUpper === 'ABANDONED'
-                                ? 'Abandoned — No retake'
+                                ? 'Abandoned (Cannot resume)'
                                 : 'Time elapsed'}
                           </span>
                         )}

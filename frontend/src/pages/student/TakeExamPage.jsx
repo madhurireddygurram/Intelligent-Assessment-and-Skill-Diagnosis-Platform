@@ -61,6 +61,14 @@ export function TakeExamPage() {
   const [submitting, setSubmitting] = useState(false);
   const [exiting, setExiting] = useState(false);
 
+  const clearSavedAnswers = useCallback(() => {
+    try {
+      sessionStorage.removeItem(`examvault_answers_${attemptId}`);
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [attemptId]);
+
   const saveResultAndRedirect = useCallback(
     (submitPayload, examObj, autoExpired = false) => {
       const resultData = {
@@ -73,7 +81,8 @@ export function TakeExamPage() {
         message:
           submitPayload.message || 'Examination submitted successfully.',
         autoExpired,
-        submittedAt: new Date().toISOString(),
+        submittedAt:
+          submitPayload.submittedAt || new Date().toISOString(),
       };
 
       try {
@@ -92,6 +101,67 @@ export function TakeExamPage() {
       });
     },
     [attemptId, attempt?.examId, navigate]
+  );
+
+  // Recover the real result if the backend has already submitted the attempt.
+  // This never resumes an abandoned attempt.
+  const recoverSubmittedResult = useCallback(
+    async (autoExpired = false) => {
+      try {
+        const latestAttempt =
+          await attemptService.getAttemptById(attemptId);
+
+        setAttempt(latestAttempt);
+
+        const status = String(latestAttempt.status || '').toUpperCase();
+
+        if (status !== 'SUBMITTED' || latestAttempt.score == null) {
+          if (status === 'ABANDONED') {
+            clearSavedAnswers();
+            setClosedNotice(
+              'This examination attempt was abandoned and cannot be resumed. You can start a new attempt.'
+            );
+          }
+
+          return false;
+        }
+
+        let examData = exam;
+
+        if (!examData || Number(examData.examId) !== Number(latestAttempt.examId)) {
+          examData = await examService.getExamById(latestAttempt.examId);
+          setExam(examData);
+        }
+
+        clearSavedAnswers();
+
+        saveResultAndRedirect(
+          {
+            attemptId: latestAttempt.attemptId,
+            score: latestAttempt.score,
+            status: latestAttempt.status,
+            submittedAt: latestAttempt.submittedAt,
+            message: autoExpired
+              ? 'Your examination time expired. Your saved answers were automatically submitted and evaluated.'
+              : 'Your examination was already submitted and evaluated.',
+          },
+          examData,
+          autoExpired
+        );
+
+        return true;
+      } catch (err) {
+        setActionError(
+          extractApiError(
+            err,
+            'Unable to retrieve your examination result. Please check your exam history.'
+          )
+        );
+
+        return false;
+      }
+    },
+    [attemptId, exam, clearSavedAnswers, saveResultAndRedirect]
   );
 
   const loadWorkspace = useCallback(async () => {
@@ -119,17 +189,33 @@ export function TakeExamPage() {
       setExam(examData);
 
       const upperStatus = String(attemptData.status || '').toUpperCase();
+
       if (upperStatus !== 'IN_PROGRESS') {
-        try {
-          sessionStorage.removeItem(`examvault_answers_${attemptId}`);
-        } catch {
-          // Ignore storage errors.
+        clearSavedAnswers();
+
+        if (
+          upperStatus === 'SUBMITTED' &&
+          attemptData.score != null
+        ) {
+          saveResultAndRedirect(
+            {
+              score: attemptData.score,
+              status: attemptData.status,
+              submittedAt: attemptData.submittedAt,
+              message: 'Your examination has already been submitted.',
+            },
+            examData
+          );
+          setLoading(false);
+          return;
         }
+
         setClosedNotice(
           upperStatus === 'ABANDONED'
-            ? 'This examination attempt was abandoned and cannot be resumed.'
+            ? 'This examination attempt was abandoned and cannot be resumed. Start a new attempt to take this examination again.'
             : 'This examination attempt has already been submitted or closed.'
         );
+
         setLoading(false);
         return;
       }
@@ -165,7 +251,12 @@ export function TakeExamPage() {
     } finally {
       setLoading(false);
     }
-  }, [attemptId, user?.studentId]);
+  }, [
+    attemptId,
+    user?.studentId,
+    clearSavedAnswers,
+    saveResultAndRedirect,
+  ]);
 
   useEffect(() => {
     loadWorkspace();
@@ -181,6 +272,17 @@ export function TakeExamPage() {
 
       try {
         const submitPayload = await attemptService.submitExam(attemptId);
+
+        // Fetch the server timestamp and final attempt status.
+        try {
+          const latestAttempt =
+            await attemptService.getAttemptById(attemptId);
+
+          submitPayload.submittedAt = latestAttempt.submittedAt;
+          submitPayload.status = latestAttempt.status;
+        } catch {
+          // The successful submit response still contains the score.
+        }
 
         saveResultAndRedirect(
           submitPayload,
@@ -198,11 +300,17 @@ export function TakeExamPage() {
           msg.toLowerCase().includes('already been submitted') ||
           msg.toLowerCase().includes('no longer active')
         ) {
-          setClosedNotice(
-            autoExpired
-              ? 'Examination time expired and your exam was automatically submitted.'
-              : msg
-          );
+          const recovered =
+            await recoverSubmittedResult(autoExpired);
+
+          if (!recovered) {
+            setClosedNotice((prev) =>
+              prev ||
+              (autoExpired
+                ? 'Your examination is no longer active. Checking the saved result was unsuccessful. Please check your exam history.'
+                : msg)
+            );
+          }
         } else {
           setActionError(msg);
         }
@@ -214,6 +322,7 @@ export function TakeExamPage() {
       attemptId,
       exam,
       saveResultAndRedirect,
+      recoverSubmittedResult,
       submitting,
       exiting,
     ]
@@ -228,24 +337,33 @@ export function TakeExamPage() {
 
     try {
       await attemptService.exitExam(attemptId);
-
-      try {
-        sessionStorage.removeItem(`examvault_answers_${attemptId}`);
-      } catch {
-        // Ignore storage errors.
-      }
-
+      clearSavedAnswers();
       navigate('/student/dashboard', { replace: true });
     } catch (err) {
       const msg = extractApiError(err, 'Unable to exit the examination.');
+
       if (err?.response?.status === 409) {
-        setClosedNotice(msg);
+        const recovered = await recoverSubmittedResult(true);
+
+        if (!recovered) {
+          setClosedNotice(
+            'This examination is no longer active. It cannot be resumed.'
+          );
+        }
       } else {
         setActionError(msg);
       }
+
       setExiting(false);
     }
-  }, [attemptId, navigate, submitting, exiting]);
+  }, [
+    attemptId,
+    navigate,
+    submitting,
+    exiting,
+    clearSavedAnswers,
+    recoverSubmittedResult,
+  ]);
 
   const handleSyncTime = useCallback(async () => {
     const data = await attemptService.getRemainingTime(attemptId);
@@ -261,41 +379,112 @@ export function TakeExamPage() {
     questions.length > 0 &&
     String(attempt?.status || '').toUpperCase() === 'IN_PROGRESS';
 
-  // Send a heartbeat immediately and then every 15 seconds while active.
+  // Heartbeat and tab-switch protection.
+  // A hidden tab immediately triggers an attempt abandonment request.
   useEffect(() => {
-    if (!isTimerActive) return;
+    if (!isTimerActive) return undefined;
 
     let cancelled = false;
+    let abandonmentStarted = false;
     let heartbeatInterval = null;
 
+    const abandonBecausePageWasHidden = async () => {
+      if (cancelled || abandonmentStarted) return;
+
+      abandonmentStarted = true;
+
+      if (heartbeatInterval) {
+        clearInterval(heartbeatInterval);
+      }
+
+      clearSavedAnswers();
+      setExiting(true);
+      setActionError('');
+
+      try {
+        await attemptService.exitExam(attemptId);
+
+        setAttempt((prev) =>
+          prev ? { ...prev, status: 'ABANDONED' } : prev
+        );
+
+        setClosedNotice(
+          'Your examination attempt was abandoned because you switched tabs, minimized the browser, or left the examination page. This attempt cannot be resumed. You can start a new attempt.'
+        );
+      } catch (err) {
+        const msg = extractApiError(
+          err,
+          'Your examination was closed after leaving the examination page.'
+        );
+
+        if (err?.response?.status === 409) {
+          const recovered = await recoverSubmittedResult(true);
+
+          if (!recovered) {
+            setAttempt((prev) =>
+              prev ? { ...prev, status: 'CLOSED' } : prev
+            );
+
+            setClosedNotice(
+              'Your examination is no longer active. It cannot be resumed.'
+            );
+          }
+        } else {
+          setAttempt((prev) =>
+            prev ? { ...prev, status: 'CLOSED' } : prev
+          );
+
+          setClosedNotice(
+            `${msg} Your attempt will be checked by the server and abandoned if it is still active. You cannot resume this attempt.`
+          );
+        }
+      } finally {
+        setExiting(false);
+      }
+    };
+
     const sendHeartbeat = async () => {
+      if (
+        cancelled ||
+        abandonmentStarted ||
+        document.visibilityState !== 'visible'
+      ) {
+        return;
+      }
+
       try {
         await attemptService.sendHeartbeat(attemptId);
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || abandonmentStarted) return;
 
         const status = err?.response?.status;
+
         if (status === 409 || status === 404) {
           cancelled = true;
+
           if (heartbeatInterval) {
             clearInterval(heartbeatInterval);
           }
 
-          try {
-            sessionStorage.removeItem(`examvault_answers_${attemptId}`);
-          } catch {
-            // Ignore storage errors.
+          clearSavedAnswers();
+
+          if (status === 409) {
+            const recovered = await recoverSubmittedResult(true);
+
+            if (recovered) return;
           }
 
           setAttempt((prev) =>
             prev ? { ...prev, status: 'CLOSED' } : prev
           );
+
           setClosedNotice(
             extractApiError(
               err,
               'This examination is no longer active.'
             )
           );
+
           return;
         }
 
@@ -309,22 +498,38 @@ export function TakeExamPage() {
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && !cancelled) {
-        sendHeartbeat();
+      if (document.visibilityState === 'hidden') {
+        abandonBecausePageWasHidden();
       }
     };
 
     sendHeartbeat();
 
     heartbeatInterval = setInterval(sendHeartbeat, 15000);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    document.addEventListener(
+      'visibilitychange',
+      handleVisibilityChange
+    );
 
     return () => {
       cancelled = true;
-      clearInterval(heartbeatInterval);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+
+      if (heartbeatInterval) {
+        clearInterval(heartbeatInterval);
+      }
+
+      document.removeEventListener(
+        'visibilitychange',
+        handleVisibilityChange
+      );
     };
-  }, [attemptId, isTimerActive]);
+  }, [
+    attemptId,
+    isTimerActive,
+    clearSavedAnswers,
+    recoverSubmittedResult,
+  ]);
 
   const { secondsLeft } = useCountdown({
     initialSeconds,
@@ -335,6 +540,8 @@ export function TakeExamPage() {
   });
 
   const handleSelectOption = async (questionId, option) => {
+    if (!isTimerActive) return;
+
     setActionError('');
 
     setAnswers((prev) => {
@@ -382,6 +589,12 @@ export function TakeExamPage() {
         msg.toLowerCase().includes('not active') ||
         msg.toLowerCase().includes('abandoned')
       ) {
+        if (err?.response?.status === 409) {
+          const recovered = await recoverSubmittedResult(true);
+
+          if (recovered) return;
+        }
+
         setClosedNotice(msg);
       } else {
         setActionError(msg);
@@ -801,6 +1014,7 @@ export function TakeExamPage() {
           ) : null}
         </div>
       </Modal>
+
       <Modal
         isOpen={exitConfirmOpen}
         onClose={() => !exiting && setExitConfirmOpen(false)}
@@ -834,8 +1048,8 @@ export function TakeExamPage() {
           />
           <span>
             If you exit now, your current attempt will be marked as{' '}
-            <strong>ABANDONED</strong> and you will not be permitted to
-            reopen or retake this examination.
+            <strong>ABANDONED</strong> and cannot be resumed. You can start a
+            new attempt later from Available Exams.
           </span>
         </div>
       </Modal>

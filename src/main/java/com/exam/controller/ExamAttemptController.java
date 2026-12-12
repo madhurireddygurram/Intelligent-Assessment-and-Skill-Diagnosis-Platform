@@ -32,18 +32,13 @@ public class ExamAttemptController {
     private final ExamResultService resultService =
             new ExamResultService();
 
-    // Start an exam with one-attempt-only restriction.
+    // Start a new examination attempt.
     @PostMapping("/start")
     public ResponseEntity<?> startExam(
             @RequestBody StartExamRequest request) throws SQLException {
 
         int attemptId = attemptService.startExam(
                 request.studentId(), request.examId());
-
-        if (attemptId == -2) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("You have already attempted this examination. Multiple attempts are not allowed.");
-        }
 
         if (attemptId == -3) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -93,7 +88,9 @@ public class ExamAttemptController {
             String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
                     ? "This examination attempt was abandoned and cannot be resumed."
                     : "This examination has already been submitted.";
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(message);
+
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(message);
         }
 
         if (resultService.autoSubmitIfTimeExpired(attemptId)) {
@@ -165,7 +162,8 @@ public class ExamAttemptController {
     public ResponseEntity<?> heartbeat(
             @PathVariable int attemptId) throws SQLException {
 
-        ExamAttempt attempt = attemptService.getAttemptById(attemptId);
+        ExamAttempt attempt =
+                attemptService.getAttemptById(attemptId);
 
         if (attempt == null) {
             return ResponseEntity.notFound().build();
@@ -175,7 +173,9 @@ public class ExamAttemptController {
             String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
                     ? "This examination attempt was abandoned due to inactivity and cannot be resumed."
                     : "This examination has already been submitted.";
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(message);
+
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(message);
         }
 
         if (resultService.autoSubmitIfTimeExpired(attemptId)) {
@@ -200,7 +200,8 @@ public class ExamAttemptController {
     public ResponseEntity<?> exitExam(
             @PathVariable int attemptId) throws SQLException {
 
-        ExamAttempt attempt = attemptService.getAttemptById(attemptId);
+        ExamAttempt attempt =
+                attemptService.getAttemptById(attemptId);
 
         if (attempt == null) {
             return ResponseEntity.notFound().build();
@@ -210,7 +211,9 @@ public class ExamAttemptController {
             String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
                     ? "This examination attempt has already been abandoned."
                     : "This examination has already been submitted.";
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(message);
+
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(message);
         }
 
         if (resultService.autoSubmitIfTimeExpired(attemptId)) {
@@ -297,6 +300,9 @@ public class ExamAttemptController {
                 attempt.getExamId(),
                 attempt.getStartedAt() == null
                         ? null : attempt.getStartedAt().toString(),
+                attempt.getSubmittedAt() == null
+                        ? null : attempt.getSubmittedAt().toString(),
+                attempt.getScore(),
                 attempt.getStatus(),
                 remainingSeconds
         );
