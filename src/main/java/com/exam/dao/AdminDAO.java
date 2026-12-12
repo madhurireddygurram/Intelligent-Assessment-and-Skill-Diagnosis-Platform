@@ -1,3 +1,4 @@
+
 package com.exam.dao;
 
 import com.exam.db.DBConnection;
@@ -57,17 +58,15 @@ public class AdminDAO {
         }
     }
 
-    // 3. Login admin
-    public Admin loginAdmin(String email, String password)
-            throws SQLException {
+    // 3. Find an admin using email
+    public Admin findAdminByEmail(String email) throws SQLException {
 
-        String sql = "SELECT * FROM admins WHERE email = ? AND password = ?";
+        String sql = "SELECT admin_id, name, email, password FROM admins WHERE email = ?";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement ps = connection.prepareStatement(sql)) {
 
             ps.setString(1, email);
-            ps.setString(2, password);
 
             try (ResultSet rs = ps.executeQuery()) {
 
@@ -83,5 +82,21 @@ public class AdminDAO {
         }
 
         return null;
+    }
+
+    // 4. Update an admin password
+    public boolean updatePassword(int adminId, String newPassword)
+            throws SQLException {
+
+        String sql = "UPDATE admins SET password = ? WHERE admin_id = ?";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement ps = connection.prepareStatement(sql)) {
+
+            ps.setString(1, newPassword);
+            ps.setInt(2, adminId);
+
+            return ps.executeUpdate() > 0;
+        }
     }
 }

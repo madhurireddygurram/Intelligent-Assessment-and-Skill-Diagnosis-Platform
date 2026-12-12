@@ -6,12 +6,14 @@ import com.exam.dto.StartExamRequest;
 import com.exam.dto.StudentAnswerRequest;
 import com.exam.model.ExamAttempt;
 import com.exam.model.StudentAnswer;
+import com.exam.security.AppUserPrincipal;
 import com.exam.service.ExamAttemptService;
 import com.exam.service.ExamResultService;
 import com.exam.service.StudentExamService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.sql.SQLException;
@@ -32,13 +34,17 @@ public class ExamAttemptController {
     private final ExamResultService resultService =
             new ExamResultService();
 
-    // Start a new examination attempt.
+    // Start a new exam using the logged-in student's identity.
     @PostMapping("/start")
     public ResponseEntity<?> startExam(
-            @RequestBody StartExamRequest request) throws SQLException {
+            @RequestBody StartExamRequest request,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
+
+        int studentId = principal.getUserId();
 
         int attemptId = attemptService.startExam(
-                request.studentId(), request.examId());
+                studentId, request.examId());
 
         if (attemptId == -3) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -47,7 +53,7 @@ public class ExamAttemptController {
 
         if (attemptId <= 0) {
             return ResponseEntity.badRequest()
-                    .body("Unable to start examination. Check student ID and exam ID.");
+                    .body("Unable to start examination. Check the exam ID.");
         }
 
         ExamAttempt attempt =
@@ -57,10 +63,12 @@ public class ExamAttemptController {
                 .body(toResponse(attempt));
     }
 
-    // Get attempt details.
+    // Get attempt details only when the attempt belongs to this student.
     @GetMapping("/{attemptId}")
     public ResponseEntity<?> getAttempt(
-            @PathVariable int attemptId) throws SQLException {
+            @PathVariable int attemptId,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
 
         ExamAttempt attempt =
                 attemptService.getAttemptById(attemptId);
@@ -69,19 +77,29 @@ public class ExamAttemptController {
             return ResponseEntity.notFound().build();
         }
 
+        if (!ownsAttempt(attempt, principal)) {
+            return forbidden();
+        }
+
         return ResponseEntity.ok(toResponse(attempt));
     }
 
-    // Get questions only for an active attempt.
+    // Get questions only for this student's active attempt.
     @GetMapping("/{attemptId}/questions")
     public ResponseEntity<?> getAttemptQuestions(
-            @PathVariable int attemptId) throws SQLException {
+            @PathVariable int attemptId,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
 
         ExamAttempt attempt =
                 attemptService.getAttemptById(attemptId);
 
         if (attempt == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        if (!ownsAttempt(attempt, principal)) {
+            return forbidden();
         }
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
@@ -103,16 +121,29 @@ public class ExamAttemptController {
                         attempt.getExamId()));
     }
 
-    // Save a student's answer.
+    // Save an answer only for the logged-in student's attempt.
     @PostMapping("/answers")
     public ResponseEntity<?> submitAnswer(
-            @RequestBody StudentAnswerRequest request) throws SQLException {
+            @RequestBody StudentAnswerRequest request,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
 
         if (request.selectedOption() == null ||
                 request.selectedOption().trim().length() != 1) {
 
             return ResponseEntity.badRequest()
                     .body("Please select a valid answer.");
+        }
+
+        ExamAttempt attempt =
+                attemptService.getAttemptById(request.attemptId());
+
+        if (attempt == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!ownsAttempt(attempt, principal)) {
+            return forbidden();
         }
 
         char selectedOption = Character.toUpperCase(
@@ -138,16 +169,22 @@ public class ExamAttemptController {
                 Map.of("message", "Answer saved successfully."));
     }
 
-    // Get remaining exam time.
+    // Get remaining time only for the owner's attempt.
     @GetMapping("/{attemptId}/time")
     public ResponseEntity<?> getRemainingTime(
-            @PathVariable int attemptId) throws SQLException {
+            @PathVariable int attemptId,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
 
         ExamAttempt attempt =
                 attemptService.getAttemptById(attemptId);
 
         if (attempt == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        if (!ownsAttempt(attempt, principal)) {
+            return forbidden();
         }
 
         long remainingSeconds =
@@ -157,16 +194,22 @@ public class ExamAttemptController {
                 Map.of("remainingSeconds", remainingSeconds));
     }
 
-    // Update heartbeat while the student is taking the exam.
+    // Update heartbeat only for the owner's active attempt.
     @PostMapping("/{attemptId}/heartbeat")
     public ResponseEntity<?> heartbeat(
-            @PathVariable int attemptId) throws SQLException {
+            @PathVariable int attemptId,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
 
         ExamAttempt attempt =
                 attemptService.getAttemptById(attemptId);
 
         if (attempt == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        if (!ownsAttempt(attempt, principal)) {
+            return forbidden();
         }
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
@@ -195,16 +238,22 @@ public class ExamAttemptController {
                 Map.of("message", "Activity updated successfully."));
     }
 
-    // Abandon an examination when the student explicitly exits.
+    // Abandon only the logged-in student's own attempt.
     @PostMapping("/{attemptId}/exit")
     public ResponseEntity<?> exitExam(
-            @PathVariable int attemptId) throws SQLException {
+            @PathVariable int attemptId,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
 
         ExamAttempt attempt =
                 attemptService.getAttemptById(attemptId);
 
         if (attempt == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        if (!ownsAttempt(attempt, principal)) {
+            return forbidden();
         }
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
@@ -236,16 +285,22 @@ public class ExamAttemptController {
                 ));
     }
 
-    // Submit an exam.
+    // Submit only the logged-in student's own attempt.
     @PostMapping("/{attemptId}/submit")
     public ResponseEntity<?> submitExam(
-            @PathVariable int attemptId) throws SQLException {
+            @PathVariable int attemptId,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
 
         ExamAttempt attempt =
                 attemptService.getAttemptById(attemptId);
 
         if (attempt == null) {
             return ResponseEntity.notFound().build();
+        }
+
+        if (!ownsAttempt(attempt, principal)) {
+            return forbidden();
         }
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
@@ -268,13 +323,20 @@ public class ExamAttemptController {
         }
     }
 
-    // Get all attempts belonging to a student.
+    // Students can see only their own examination history.
     @GetMapping("/student/{studentId}")
     public ResponseEntity<?> getStudentAttempts(
-            @PathVariable int studentId) throws SQLException {
+            @PathVariable int studentId,
+            @AuthenticationPrincipal AppUserPrincipal principal)
+            throws SQLException {
+
+        if (studentId != principal.getUserId()) {
+            return forbidden();
+        }
 
         List<ExamAttempt> attempts =
-                attemptService.getAttemptsByStudentId(studentId);
+                attemptService.getAttemptsByStudentId(
+                        principal.getUserId());
 
         List<ExamAttemptResponse> responses =
                 new ArrayList<>();
@@ -284,6 +346,20 @@ public class ExamAttemptController {
         }
 
         return ResponseEntity.ok(responses);
+    }
+
+    // Check whether the attempt belongs to the logged-in student.
+    private boolean ownsAttempt(
+            ExamAttempt attempt,
+            AppUserPrincipal principal) {
+
+        return principal != null &&
+                attempt.getStudentId() == principal.getUserId();
+    }
+
+    private ResponseEntity<?> forbidden() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body("You are not allowed to access another student's examination data.");
     }
 
     // Convert ExamAttempt into API response.

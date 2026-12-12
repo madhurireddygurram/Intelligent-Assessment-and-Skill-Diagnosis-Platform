@@ -1,3 +1,4 @@
+
 import axios from 'axios';
 
 const apiClient = axios.create({
@@ -6,14 +7,55 @@ const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
   timeout: 15000,
+  withCredentials: true,
+});
+
+// Read a cookie by name.
+function getCookie(name) {
+  const cookies = document.cookie
+    .split(';')
+    .map(cookie => cookie.trim());
+
+  const target = cookies.find(cookie =>
+    cookie.startsWith(`${name}=`)
+  );
+
+  return target
+    ? decodeURIComponent(target.substring(name.length + 1))
+    : null;
+}
+
+// Attach CSRF token to requests that modify server data.
+apiClient.interceptors.request.use(config => {
+  const method = (config.method || 'get').toLowerCase();
+
+  const protectedMethods = [
+    'post',
+    'put',
+    'patch',
+    'delete',
+  ];
+
+  if (protectedMethods.includes(method)) {
+    const csrfToken = getCookie('XSRF-TOKEN');
+
+    if (csrfToken) {
+      config.headers = config.headers || {};
+      config.headers['X-XSRF-TOKEN'] = csrfToken;
+    }
+  }
+
+  return config;
 });
 
 function sanitizeMessage(raw) {
   if (!raw || typeof raw !== 'string') return '';
+
   const trimmed = raw.trim();
   if (!trimmed) return '';
 
   const lower = trimmed.toLowerCase();
+
   if (
     lower.includes('sqlexception') ||
     lower.includes('stacktrace') ||
@@ -23,22 +65,27 @@ function sanitizeMessage(raw) {
     return 'Something went wrong while processing your request. Please try again.';
   }
 
-  // Strip validation field prefixes like "email: Enter a valid email address"
-  const withoutPrefix = trimmed.replace(/^[a-zA-Z0-9_]+:\s*/, '');
-  if (withoutPrefix.toLowerCase() === 'enter a valid email address') {
+  const withoutPrefix = trimmed.replace(
+    /^[a-zA-Z0-9_]+:\s*/,
+    ''
+  );
+
+  if (
+    withoutPrefix.toLowerCase() ===
+    'enter a valid email address'
+  ) {
     return 'Please enter a valid email address.';
   }
+
   return withoutPrefix;
 }
 
-/**
- * Normalizes API errors into clear, user-friendly messages without exposing
- * stack traces, SQL details, endpoint paths, or sensitive request payloads.
- */
-export function extractApiError(error, fallback = 'Something went wrong. Please try again.') {
+export function extractApiError(
+  error,
+  fallback = 'Something went wrong. Please try again.'
+) {
   if (!error) return fallback;
 
-  // Log safe technical diagnostics for developers (never log request body/passwords)
   console.error('[API Error]', {
     method: error?.config?.method?.toUpperCase(),
     url: error?.config?.url,
@@ -54,13 +101,29 @@ export function extractApiError(error, fallback = 'Something went wrong. Please 
     }
 
     if (data && typeof data === 'object') {
-      const candidate = sanitizeMessage(data.message || data.error);
+      const candidate = sanitizeMessage(
+        data.message || data.error
+      );
+
       if (candidate) return candidate;
     }
 
-    if (status === 401) return 'Authentication failed. Please check your credentials.';
-    if (status === 404) return 'The requested item could not be found.';
-    if (status >= 500) return 'A server error occurred. Please try again later.';
+    if (status === 401) {
+      return 'Authentication failed. Please check your credentials.';
+    }
+
+    if (status === 403) {
+      return 'You do not have permission to perform this action.';
+    }
+
+    if (status === 404) {
+      return 'The requested item could not be found.';
+    }
+
+    if (status >= 500) {
+      return 'A server error occurred. Please try again later.';
+    }
+
     return fallback;
   }
 

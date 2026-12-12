@@ -1,12 +1,25 @@
+
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-/**
- * Prototype route guard for Student pages.
- * Note: Frontend guards organize navigation only and do not provide backend authorization.
- */
+function LoadingSession() {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <p>Checking your login session...</p>
+    </div>
+  );
+}
+
 export function StudentRoute() {
-  const { isAuthenticated, isStudent } = useAuth();
+  const {
+    isAuthenticated,
+    isStudent,
+    isLoading,
+  } = useAuth();
+
+  if (isLoading) {
+    return <LoadingSession />;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/student/login" replace />;
@@ -19,12 +32,16 @@ export function StudentRoute() {
   return <Outlet />;
 }
 
-/**
- * Prototype route guard for Admin pages.
- * Note: Frontend guards organize navigation only and do not provide backend authorization.
- */
 export function AdminRoute() {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const {
+    isAuthenticated,
+    isAdmin,
+    isLoading,
+  } = useAuth();
+
+  if (isLoading) {
+    return <LoadingSession />;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/admin/login" replace />;
@@ -38,7 +55,16 @@ export function AdminRoute() {
 }
 
 export function GuestRoute() {
-  const { isAuthenticated, isStudent, isAdmin } = useAuth();
+  const {
+    isAuthenticated,
+    isStudent,
+    isAdmin,
+    isLoading,
+  } = useAuth();
+
+  if (isLoading) {
+    return <LoadingSession />;
+  }
 
   if (isAuthenticated && isStudent) {
     return <Navigate to="/student/dashboard" replace />;
@@ -50,4 +76,3 @@ export function GuestRoute() {
 
   return <Outlet />;
 }
-

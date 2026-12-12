@@ -1,3 +1,4 @@
+
 package com.exam.dao;
 
 import com.exam.db.DBConnection;
@@ -56,17 +57,15 @@ public class StudentDAO {
         }
     }
 
-    // 3. Login student
-    public Student loginStudent(String email, String password)
-            throws SQLException {
+    // 3. Find a student using email
+    public Student findStudentByEmail(String email) throws SQLException {
 
-        String sql = "SELECT * FROM students WHERE email = ? AND password = ?";
+        String sql = "SELECT student_id, name, email, password FROM students WHERE email = ?";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement ps = connection.prepareStatement(sql)) {
 
             ps.setString(1, email);
-            ps.setString(2, password);
 
             try (ResultSet rs = ps.executeQuery()) {
 
@@ -84,39 +83,53 @@ public class StudentDAO {
         return null;
     }
 
-// Get all registered students
-public List<Student> getAllStudents() throws SQLException {
+    // 4. Update a student's password
+    public boolean updatePassword(int studentId, String newPassword)
+            throws SQLException {
 
-    List<Student> students = new ArrayList<>();
+        String sql = "UPDATE students SET password = ? WHERE student_id = ?";
 
-    String sql = "SELECT student_id, name, email FROM students ORDER BY student_id";
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement ps = connection.prepareStatement(sql)) {
 
-    try (Connection connection = DBConnection.getConnection();
-         PreparedStatement ps = connection.prepareStatement(sql);
-         ResultSet rs = ps.executeQuery()) {
+            ps.setString(1, newPassword);
+            ps.setInt(2, studentId);
 
-        while (rs.next()) {
-
-            Student student = new Student(
-                    rs.getInt("student_id"),
-                    rs.getString("name"),
-                    rs.getString("email"),
-                    ""
-            );
-
-            students.add(student);
+            return ps.executeUpdate() > 0;
         }
     }
 
-    return students;
-}
+    // 5. Get all registered students
+    public List<Student> getAllStudents() throws SQLException {
 
+        List<Student> students = new ArrayList<>();
 
-    // Get student using ID
+        String sql = "SELECT student_id, name, email FROM students ORDER BY student_id";
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+
+                Student student = new Student(
+                        rs.getInt("student_id"),
+                        rs.getString("name"),
+                        rs.getString("email"),
+                        ""
+                );
+
+                students.add(student);
+            }
+        }
+
+        return students;
+    }
+
+    // 6. Get student using ID
     public Student getStudentById(int studentId) throws SQLException {
 
-        String sql = "SELECT student_id, name, email, password " +
-                     "FROM students WHERE student_id = ?";
+        String sql = "SELECT student_id, name, email FROM students WHERE student_id = ?";
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -130,7 +143,7 @@ public List<Student> getAllStudents() throws SQLException {
                             rs.getInt("student_id"),
                             rs.getString("name"),
                             rs.getString("email"),
-                            rs.getString("password")
+                            ""
                     );
                 }
             }
@@ -138,5 +151,4 @@ public List<Student> getAllStudents() throws SQLException {
 
         return null;
     }
-
 }
