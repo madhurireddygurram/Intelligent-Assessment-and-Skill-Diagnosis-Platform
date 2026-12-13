@@ -14,19 +14,34 @@ import java.util.List;
 
 public class ExamAttemptService {
 
-    private final ExamAttemptDAO attemptDAO =
-            new ExamAttemptDAO();
-
-    private final ExamDAO examDAO =
-            new ExamDAO();
-
-    private final ExamService examService =
-            new ExamService();
+    private final ExamAttemptDAO attemptDAO;
+    private final ExamDAO examDAO;
+    private final ExamService examService;
 
     private static final ZoneId INDIA_ZONE =
             ZoneId.of("Asia/Kolkata");
 
-    // Start a new exam attempt (multiple attempts allowed).
+    // Default constructor used by the application.
+    public ExamAttemptService() {
+        this(
+                new ExamAttemptDAO(),
+                new ExamDAO(),
+                new ExamService()
+        );
+    }
+
+    // Constructor used by unit tests to inject mock dependencies.
+    public ExamAttemptService(
+            ExamAttemptDAO attemptDAO,
+            ExamDAO examDAO,
+            ExamService examService) {
+
+        this.attemptDAO = attemptDAO;
+        this.examDAO = examDAO;
+        this.examService = examService;
+    }
+
+    // Start a new exam attempt. Multiple attempts are allowed.
     public int startExam(int studentId, int examId)
             throws SQLException {
 
@@ -109,8 +124,7 @@ public class ExamAttemptService {
             return false;
         }
 
-        // Do not abandon an attempt whose timer has expired.
-        // It should be handled by automatic submission.
+        // An expired attempt should be automatically submitted.
         if (isTimeExpired(attemptId)) {
             return false;
         }

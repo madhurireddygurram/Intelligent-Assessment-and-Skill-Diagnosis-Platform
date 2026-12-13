@@ -11,9 +11,20 @@ import java.util.List;
 
 public class ExamService {
 
-    private static final ZoneId INDIA_ZONE = ZoneId.of("Asia/Kolkata");
+    private static final ZoneId INDIA_ZONE =
+            ZoneId.of("Asia/Kolkata");
 
-    private ExamDAO examDAO = new ExamDAO();
+    private final ExamDAO examDAO;
+
+    // Default constructor for normal application use
+    public ExamService() {
+        this(new ExamDAO());
+    }
+
+    // Constructor for automated testing
+    public ExamService(ExamDAO examDAO) {
+        this.examDAO = examDAO;
+    }
 
     // Create exam
     public boolean createExam(Exam exam) throws SQLException {
@@ -34,7 +45,8 @@ public class ExamService {
             return false;
         }
 
-        if (!isValidSchedule(exam.getStartTime(), exam.getEndTime())) {
+        if (!isValidSchedule(
+                exam.getStartTime(), exam.getEndTime())) {
             System.out.println("End time must be after start time.");
             return false;
         }

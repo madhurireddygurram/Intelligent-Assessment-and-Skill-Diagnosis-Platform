@@ -1,6 +1,7 @@
 
 package com.exam.service;
 
+import com.exam.db.ConnectionProvider;
 import com.exam.db.DBConnection;
 import com.exam.model.Exam;
 import com.exam.model.ExamAttempt;
@@ -13,12 +14,34 @@ import java.time.ZoneId;
 
 public class ExamResultService {
 
-    private static final ZoneId INDIA_ZONE = ZoneId.of("Asia/Kolkata");
+    private static final ZoneId INDIA_ZONE =
+            ZoneId.of("Asia/Kolkata");
 
-    private ExamAttemptDAO attemptDAO = new ExamAttemptDAO();
-    private ExamDAO examDAO = new ExamDAO();
+    private final ExamAttemptDAO attemptDAO;
+    private final ExamDAO examDAO;
+    private final ConnectionProvider connectionProvider;
 
-    // Existing examination evaluation method
+    // Default constructor used by the application.
+    public ExamResultService() {
+        this(
+                new ExamAttemptDAO(),
+                new ExamDAO(),
+                DBConnection::getConnection
+        );
+    }
+
+    // Constructor used by unit tests.
+    public ExamResultService(
+            ExamAttemptDAO attemptDAO,
+            ExamDAO examDAO,
+            ConnectionProvider connectionProvider) {
+
+        this.attemptDAO = attemptDAO;
+        this.examDAO = examDAO;
+        this.connectionProvider = connectionProvider;
+    }
+
+    // Evaluate an examination and save its result.
     public int evaluateExam(int attemptId) throws SQLException {
 
         String lockSql = """
@@ -44,19 +67,23 @@ public class ExamResultService {
                 WHERE attempt_id = ? AND status = 'IN_PROGRESS'
                 """;
 
-        try (Connection con = DBConnection.getConnection()) {
+        try (Connection con = connectionProvider.getConnection()) {
 
             con.setAutoCommit(false);
 
             try {
                 int examId;
 
-                try (PreparedStatement lockPs = con.prepareStatement(lockSql)) {
+                try (PreparedStatement lockPs =
+                             con.prepareStatement(lockSql)) {
+
                     lockPs.setInt(1, attemptId);
 
                     try (ResultSet rs = lockPs.executeQuery()) {
+
                         if (!rs.next()) {
-                            throw new IllegalArgumentException("Invalid attempt ID.");
+                            throw new IllegalArgumentException(
+                                    "Invalid attempt ID.");
                         }
 
                         examId = rs.getInt("exam_id");
@@ -71,7 +98,9 @@ public class ExamResultService {
 
                 int score;
 
-                try (PreparedStatement ps = con.prepareStatement(sql)) {
+                try (PreparedStatement ps =
+                             con.prepareStatement(sql)) {
+
                     ps.setInt(1, attemptId);
                     ps.setInt(2, examId);
 
@@ -81,7 +110,9 @@ public class ExamResultService {
                     }
                 }
 
-                try (PreparedStatement ps = con.prepareStatement(updateSql)) {
+                try (PreparedStatement ps =
+                             con.prepareStatement(updateSql)) {
+
                     ps.setInt(1, score);
                     ps.setInt(2, attemptId);
 
@@ -91,12 +122,13 @@ public class ExamResultService {
                     }
                 }
 
-                try (PreparedStatement ps = con.prepareStatement(
-                        "UPDATE student_answers sa " +
-                        "JOIN questions q ON sa.question_id = q.question_id " +
-                        "SET sa.is_correct = " +
-                        "(UPPER(sa.selected_option) = UPPER(q.correct_option)) " +
-                        "WHERE sa.attempt_id = ?")) {
+                try (PreparedStatement ps =
+                             con.prepareStatement(
+                                     "UPDATE student_answers sa " +
+                                     "JOIN questions q ON sa.question_id = q.question_id " +
+                                     "SET sa.is_correct = " +
+                                     "(UPPER(sa.selected_option) = UPPER(q.correct_option)) " +
+                                     "WHERE sa.attempt_id = ?")) {
 
                     ps.setInt(1, attemptId);
                     ps.executeUpdate();
@@ -108,13 +140,14 @@ public class ExamResultService {
             } catch (SQLException | RuntimeException e) {
                 con.rollback();
                 throw e;
+
             } finally {
                 con.setAutoCommit(true);
             }
         }
     }
 
-    // Automatically submit an examination after its deadline
+    // Automatically submit an examination after its deadline.
     public boolean autoSubmitIfTimeExpired(int attemptId)
             throws SQLException {
 
@@ -150,6 +183,7 @@ public class ExamResultService {
 
         try {
             evaluateExam(attemptId);
+
         } catch (IllegalStateException e) {
             return false;
         }

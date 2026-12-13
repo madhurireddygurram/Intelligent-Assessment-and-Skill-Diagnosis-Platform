@@ -12,13 +12,27 @@ import java.util.List;
 @Component
 public class AttemptInactivityScheduler {
 
-    private final ExamAttemptDAO attemptDAO =
-            new ExamAttemptDAO();
-
-    private final ExamResultService resultService =
-            new ExamResultService();
+    private final ExamAttemptDAO attemptDAO;
+    private final ExamResultService resultService;
 
     private static final int INACTIVITY_SECONDS = 60;
+
+    // Default constructor used by the application.
+    public AttemptInactivityScheduler() {
+        this(
+                new ExamAttemptDAO(),
+                new ExamResultService()
+        );
+    }
+
+    // Constructor used by unit tests.
+    public AttemptInactivityScheduler(
+            ExamAttemptDAO attemptDAO,
+            ExamResultService resultService) {
+
+        this.attemptDAO = attemptDAO;
+        this.resultService = resultService;
+    }
 
     @Scheduled(fixedRate = 15000)
     public void checkInactiveAttempts() {

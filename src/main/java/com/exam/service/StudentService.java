@@ -10,7 +10,17 @@ import java.util.List;
 
 public class StudentService {
 
-    private StudentDAO studentDAO = new StudentDAO();
+    private final StudentDAO studentDAO;
+
+    // Used by the actual application
+    public StudentService() {
+        this(new StudentDAO());
+    }
+
+    // Used by automated tests with a mock DAO
+    public StudentService(StudentDAO studentDAO) {
+        this.studentDAO = studentDAO;
+    }
 
     // Register a student with a securely hashed password
     public boolean registerStudent(Student student) throws SQLException {
@@ -34,7 +44,6 @@ public class StudentService {
             return false;
         }
 
-        // Convert the original password into a BCrypt hash.
         String hashedPassword =
                 PasswordUtil.hashPassword(student.getPassword());
 
@@ -52,7 +61,6 @@ public class StudentService {
             return null;
         }
 
-        // Find the student using email.
         Student student =
                 studentDAO.findStudentByEmail(email.trim());
 
@@ -64,7 +72,6 @@ public class StudentService {
 
         boolean passwordMatches;
 
-        // Check whether the stored password is already a BCrypt hash.
         if (isBCryptHash(storedPassword)) {
 
             passwordMatches =
@@ -72,10 +79,8 @@ public class StudentService {
 
         } else {
 
-            // Support existing accounts with old plain-text passwords.
             passwordMatches = password.equals(storedPassword);
 
-            // Upgrade the old password after successful verification.
             if (passwordMatches) {
 
                 String newHash =

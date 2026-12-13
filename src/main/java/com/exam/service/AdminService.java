@@ -9,7 +9,17 @@ import java.sql.SQLException;
 
 public class AdminService {
 
-    private AdminDAO adminDAO = new AdminDAO();
+    private final AdminDAO adminDAO;
+
+    // Default constructor for normal application use
+    public AdminService() {
+        this(new AdminDAO());
+    }
+
+    // Constructor for automated testing
+    public AdminService(AdminDAO adminDAO) {
+        this.adminDAO = adminDAO;
+    }
 
     // 1. Register an admin with a securely hashed password
     public boolean registerAdmin(Admin admin) throws SQLException {
@@ -37,7 +47,6 @@ public class AdminService {
             return false;
         }
 
-        // Convert the original password into a BCrypt hash.
         String hashedPassword =
                 PasswordUtil.hashPassword(admin.getPassword());
 
@@ -56,7 +65,6 @@ public class AdminService {
             return null;
         }
 
-        // Find the admin using email.
         Admin admin = adminDAO.findAdminByEmail(email.trim());
 
         if (admin == null) {
@@ -67,7 +75,6 @@ public class AdminService {
 
         boolean passwordMatches;
 
-        // Check whether the stored password is already a BCrypt hash.
         if (isBCryptHash(storedPassword)) {
 
             passwordMatches =
@@ -75,10 +82,8 @@ public class AdminService {
 
         } else {
 
-            // Support existing accounts with old plain-text passwords.
             passwordMatches = password.equals(storedPassword);
 
-            // Upgrade the old password after successful verification.
             if (passwordMatches) {
 
                 String newHash =
@@ -101,7 +106,7 @@ public class AdminService {
             return null;
         }
 
-        // Never return the stored password or hash to the frontend.
+        // Never expose the password or hash
         admin.setPassword("");
 
         return admin;
