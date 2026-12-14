@@ -4,9 +4,11 @@ package com.exam.controller;
 import com.exam.dao.ExamAttemptDAO;
 import com.exam.dao.StudentDAO;
 import com.exam.dao.ExamDAO;
+import com.exam.dao.TopicAnalyticsDAO;
 
 import com.exam.dto.AdminResultResponse;
 import com.exam.dto.ExamPerformanceResponse;
+import com.exam.dto.TopicPerformanceResponse;
 
 import com.exam.model.ExamAttempt;
 import com.exam.model.Student;
@@ -26,6 +28,8 @@ public class AdminReportController {
     private final ExamAttemptDAO attemptDAO = new ExamAttemptDAO();
     private final StudentDAO studentDAO = new StudentDAO();
     private final ExamDAO examDAO = new ExamDAO();
+    private final TopicAnalyticsDAO topicAnalyticsDAO =
+            new TopicAnalyticsDAO();
 
     // 1. View all student results
     @GetMapping("/results")
@@ -57,6 +61,7 @@ public class AdminReportController {
                     exam == null ? 0 : exam.getTotalMarks();
 
             Double percentage = null;
+
             String result = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
                     ? "ABANDONED"
                     : "IN_PROGRESS";
@@ -150,5 +155,16 @@ public class AdminReportController {
         }
 
         return ResponseEntity.ok(summaries);
+    }
+
+    // 3. View topic-wise performance across submitted attempts
+    @GetMapping("/topics")
+    public ResponseEntity<List<TopicPerformanceResponse>>
+    getTopicPerformance() throws SQLException {
+
+        List<TopicPerformanceResponse> performance =
+                topicAnalyticsDAO.getAdminTopicPerformance();
+
+        return ResponseEntity.ok(performance);
     }
 }

@@ -1,3 +1,4 @@
+
 package com.exam.service;
 
 import com.exam.dao.QuestionDAO;
@@ -44,6 +45,21 @@ public class QuestionService {
             System.out.println("Question cannot be empty.");
             return false;
         }
+
+        if (question.getTopic() == null ||
+                question.getTopic().trim().isEmpty()) {
+            System.out.println("Question topic is required.");
+            return false;
+        }
+
+        String topic = question.getTopic().trim();
+
+        if (topic.length() > 100) {
+            System.out.println("Topic cannot exceed 100 characters.");
+            return false;
+        }
+
+        question.setTopic(topic);
 
         if (question.getOptionA() == null || question.getOptionA().trim().isEmpty() ||
                 question.getOptionB() == null || question.getOptionB().trim().isEmpty() ||

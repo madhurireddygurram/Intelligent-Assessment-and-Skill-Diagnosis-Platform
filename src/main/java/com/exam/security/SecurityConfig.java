@@ -62,6 +62,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/**")
                     .hasRole("ADMIN")
 
+                // Student analytics - student access only
+                .requestMatchers("/api/student/**")
+                    .hasRole("STUDENT")
+
+                // Only administrators can view all students
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/students"

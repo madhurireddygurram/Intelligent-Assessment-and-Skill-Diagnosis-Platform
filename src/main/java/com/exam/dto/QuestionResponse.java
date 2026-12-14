@@ -5,6 +5,7 @@ public record QuestionResponse(
         int questionId,
         int examId,
         String questionText,
+        String topic,
         String optionA,
         String optionB,
         String optionC,

@@ -1,3 +1,4 @@
+
 import apiClient from './apiClient';
 
 export const adminService = {
@@ -25,5 +26,9 @@ export const adminService = {
     const { data } = await apiClient.get('/api/admin/reports/performance');
     return data;
   },
-};
 
+  async getTopicPerformance() {
+    const { data } = await apiClient.get('/api/admin/reports/topics');
+    return data;
+  },
+};

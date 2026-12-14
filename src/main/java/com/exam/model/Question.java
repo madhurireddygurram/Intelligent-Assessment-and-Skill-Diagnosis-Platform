@@ -1,3 +1,4 @@
+
 package com.exam.model;
 
 public class Question {
@@ -5,6 +6,7 @@ public class Question {
     private int questionId;
     private int examId;
     private String questionText;
+    private String topic;
 
     private String optionA;
     private String optionB;
@@ -16,6 +18,7 @@ public class Question {
 
     // Constructor
     public Question(int questionId, int examId, String questionText,
+                    String topic,
                     String optionA, String optionB,
                     String optionC, String optionD,
                     char correctOption, int marks) {
@@ -23,6 +26,7 @@ public class Question {
         this.questionId = questionId;
         this.examId = examId;
         this.questionText = questionText;
+        this.topic = topic;
         this.optionA = optionA;
         this.optionB = optionB;
         this.optionC = optionC;
@@ -42,6 +46,10 @@ public class Question {
 
     public String getQuestionText() {
         return questionText;
+    }
+
+    public String getTopic() {
+        return topic;
     }
 
     public String getOptionA() {
@@ -81,6 +89,10 @@ public class Question {
         this.questionText = questionText;
     }
 
+    public void setTopic(String topic) {
+        this.topic = topic;
+    }
+
     public void setOptionA(String optionA) {
         this.optionA = optionA;
     }
@@ -110,6 +122,7 @@ public class Question {
     public String toString() {
         return "Question ID: " + questionId +
                "\nQuestion: " + questionText +
+               "\nTopic: " + topic +
                "\nOption A: " + optionA +
                "\nOption B: " + optionB +
                "\nOption C: " + optionC +

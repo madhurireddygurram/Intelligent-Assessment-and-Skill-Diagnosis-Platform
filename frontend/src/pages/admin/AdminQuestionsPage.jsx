@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -28,6 +29,7 @@ export function AdminQuestionsPage() {
 
   // Add question form
   const [questionText, setQuestionText] = useState('');
+  const [topic, setTopic] = useState('');
   const [optionA, setOptionA] = useState('');
   const [optionB, setOptionB] = useState('');
   const [optionC, setOptionC] = useState('');
@@ -42,10 +44,13 @@ export function AdminQuestionsPage() {
   const loadExams = useCallback(async () => {
     setLoadingExams(true);
     setError('');
+
     try {
       const list = await examService.getAllExams();
       const safeList = Array.isArray(list) ? list : [];
+
       setExams(safeList);
+
       if (routeExamId) {
         setSelectedExamId(String(routeExamId));
       } else if (safeList.length > 0) {
@@ -63,8 +68,10 @@ export function AdminQuestionsPage() {
       setQuestions([]);
       return;
     }
+
     setLoadingQuestions(true);
     setError('');
+
     try {
       const list = await examService.getQuestionsByExamId(targetExamId);
       setQuestions(Array.isArray(list) ? list : []);
@@ -99,6 +106,7 @@ export function AdminQuestionsPage() {
     setSelectedExamId(nextId);
     setSubmitSuccess('');
     setSubmitError('');
+
     if (routeExamId && nextId) {
       navigate(`/admin/exams/${nextId}/questions`, { replace: true });
     }
@@ -106,16 +114,27 @@ export function AdminQuestionsPage() {
 
   const validateQuestion = () => {
     const errors = {};
+
     if (!selectedExamId) errors.examId = 'Select an examination.';
     if (!questionText.trim()) errors.questionText = 'Question text is required.';
+
+    if (!topic.trim()) {
+      errors.topic = 'Question topic is required.';
+    } else if (topic.trim().length > 100) {
+      errors.topic = 'Topic cannot exceed 100 characters.';
+    }
+
     if (!optionA.trim()) errors.optionA = 'Option A is required.';
     if (!optionB.trim()) errors.optionB = 'Option B is required.';
     if (!optionC.trim()) errors.optionC = 'Option C is required.';
     if (!optionD.trim()) errors.optionD = 'Option D is required.';
+
     if (!['A', 'B', 'C', 'D'].includes(correctOption)) {
       errors.correctOption = 'Select A, B, C, or D.';
     }
+
     const marksNum = Number(marks);
+
     if (!Number.isInteger(marksNum) || marksNum < 1) {
       errors.marks = 'Marks must be a whole number of at least 1.';
     }
@@ -132,10 +151,12 @@ export function AdminQuestionsPage() {
     if (!validateQuestion()) return;
 
     setSaving(true);
+
     try {
       const responseMsg = await examService.addQuestion({
         examId: Number(selectedExamId),
         questionText: questionText.trim(),
+        topic: topic.trim(),
         optionA: optionA.trim(),
         optionB: optionB.trim(),
         optionC: optionC.trim(),
@@ -149,7 +170,9 @@ export function AdminQuestionsPage() {
           ? responseMsg
           : 'Question added successfully.'
       );
+
       setQuestionText('');
+      setTopic('');
       setOptionA('');
       setOptionB('');
       setOptionC('');
@@ -157,6 +180,7 @@ export function AdminQuestionsPage() {
       setCorrectOption('A');
       setMarks('2');
       setFieldErrors({});
+
       await loadQuestions(selectedExamId);
     } catch (err) {
       setSubmitError(extractApiError(err, 'Failed to add question.'));
@@ -199,10 +223,19 @@ export function AdminQuestionsPage() {
               gap: '16px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', flex: 1 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
+                flex: 1,
+              }}
+            >
               <label htmlFor="select-exam-questions" className="form-label" style={{ margin: 0 }}>
                 Selected Examination:
               </label>
+
               <select
                 id="select-exam-questions"
                 className="form-control"
@@ -220,7 +253,10 @@ export function AdminQuestionsPage() {
 
             {selectedExam ? (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                <span className="badge badge-primary">{questions.length} Questions</span>
+                <span className="badge badge-primary">
+                  {questions.length} Questions
+                </span>
+
                 <span className="badge badge-neutral">
                   Question Marks Sum: {totalAssignedMarks} / {selectedExam.totalMarks}
                 </span>
@@ -233,6 +269,7 @@ export function AdminQuestionsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div className="alert alert-info">
                 <Info size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+
                 <span>
                   For assessment security, correct answer keys are hidden in the question bank
                   overview.
@@ -250,16 +287,36 @@ export function AdminQuestionsPage() {
               ) : (
                 questions.map((q, idx) => (
                   <article key={q.questionId} className="card question-item-card">
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                      }}
+                    >
                       <span className="badge badge-primary">
                         Question {idx + 1} (ID #{q.questionId})
                       </span>
+
                       <span className="badge badge-neutral">
                         {q.marks} {q.marks === 1 ? 'Mark' : 'Marks'}
                       </span>
                     </div>
 
-                    <p style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--color-ink-900)' }}>
+                    <div style={{ marginTop: '10px', marginBottom: '8px' }}>
+                      <span className="badge badge-neutral">
+                        Topic: {q.topic || 'Uncategorized'}
+                      </span>
+                    </div>
+
+                    <p
+                      style={{
+                        fontSize: '15.5px',
+                        fontWeight: 700,
+                        color: 'var(--color-ink-900)',
+                      }}
+                    >
                       {q.questionText}
                     </p>
 
@@ -283,7 +340,14 @@ export function AdminQuestionsPage() {
 
             {/* Add Question Form */}
             <section className="card card-padded">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  marginBottom: '6px',
+                }}
+              >
                 <div
                   style={{
                     width: 34,
@@ -298,14 +362,28 @@ export function AdminQuestionsPage() {
                 >
                   <Plus size={18} />
                 </div>
-                <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Add MCQ Question</h2>
+
+                <h2 style={{ fontSize: '18px', fontWeight: 700 }}>
+                  Add MCQ Question
+                </h2>
               </div>
-              <p style={{ fontSize: '13.5px', color: 'var(--color-ink-500)', marginBottom: '16px' }}>
+
+              <p
+                style={{
+                  fontSize: '13.5px',
+                  color: 'var(--color-ink-500)',
+                  marginBottom: '16px',
+                }}
+              >
                 Adds a new question to{' '}
                 <strong>{selectedExam?.examName || `Exam #${selectedExamId}`}</strong>.
               </p>
 
-              <form onSubmit={handleAddQuestion} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }} noValidate>
+              <form
+                onSubmit={handleAddQuestion}
+                style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+                noValidate
+              >
                 {submitSuccess ? (
                   <div className="alert alert-success" role="status">
                     <CheckCircle2 size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
@@ -324,6 +402,7 @@ export function AdminQuestionsPage() {
                   <label htmlFor="q-text" className="form-label">
                     Question Text *
                   </label>
+
                   <textarea
                     id="q-text"
                     rows={3}
@@ -332,13 +411,50 @@ export function AdminQuestionsPage() {
                     value={questionText}
                     onChange={(e) => {
                       setQuestionText(e.target.value);
-                      if (fieldErrors.questionText) setFieldErrors((p) => ({ ...p, questionText: '' }));
+
+                      if (fieldErrors.questionText) {
+                        setFieldErrors((p) => ({ ...p, questionText: '' }));
+                      }
                     }}
                     disabled={saving}
                   />
+
                   {fieldErrors.questionText ? (
                     <span className="form-error">{fieldErrors.questionText}</span>
                   ) : null}
+                </div>
+
+                {/* Topic Field */}
+                <div className="form-group">
+                  <label htmlFor="q-topic" className="form-label">
+                    Question Topic *
+                  </label>
+
+                  <input
+                    id="q-topic"
+                    type="text"
+                    maxLength={100}
+                    className={`form-control ${fieldErrors.topic ? 'is-invalid' : ''}`}
+                    placeholder="Example: Java Basics, OOP, SQL, Arrays"
+                    value={topic}
+                    onChange={(e) => {
+                      setTopic(e.target.value);
+
+                      if (fieldErrors.topic) {
+                        setFieldErrors((p) => ({ ...p, topic: '' }));
+                      }
+                    }}
+                    disabled={saving}
+                  />
+
+                  {fieldErrors.topic ? (
+                    <span className="form-error">{fieldErrors.topic}</span>
+                  ) : (
+                    <span style={{ fontSize: '12px', color: 'var(--color-ink-500)' }}>
+                      Maximum 100 characters. Questions with the same topic will be
+                      grouped for performance analysis.
+                    </span>
+                  )}
                 </div>
 
                 {[
@@ -351,6 +467,7 @@ export function AdminQuestionsPage() {
                     <label htmlFor={opt.id} className="form-label">
                       {opt.label}
                     </label>
+
                     <input
                       id={opt.id}
                       type="text"
@@ -359,10 +476,14 @@ export function AdminQuestionsPage() {
                       value={opt.val}
                       onChange={(e) => {
                         opt.setter(e.target.value);
-                        if (fieldErrors[opt.key]) setFieldErrors((p) => ({ ...p, [opt.key]: '' }));
+
+                        if (fieldErrors[opt.key]) {
+                          setFieldErrors((p) => ({ ...p, [opt.key]: '' }));
+                        }
                       }}
                       disabled={saving}
                     />
+
                     {fieldErrors[opt.key] ? (
                       <span className="form-error">{fieldErrors[opt.key]}</span>
                     ) : null}
@@ -374,6 +495,7 @@ export function AdminQuestionsPage() {
                     <label htmlFor="q-correct" className="form-label">
                       Correct Option *
                     </label>
+
                     <select
                       id="q-correct"
                       className={`form-control ${fieldErrors.correctOption ? 'is-invalid' : ''}`}
@@ -386,12 +508,17 @@ export function AdminQuestionsPage() {
                       <option value="C">Option C</option>
                       <option value="D">Option D</option>
                     </select>
+
+                    {fieldErrors.correctOption ? (
+                      <span className="form-error">{fieldErrors.correctOption}</span>
+                    ) : null}
                   </div>
 
                   <div className="form-group">
                     <label htmlFor="q-marks" className="form-label">
                       Marks *
                     </label>
+
                     <input
                       id="q-marks"
                       type="number"
@@ -401,11 +528,17 @@ export function AdminQuestionsPage() {
                       value={marks}
                       onChange={(e) => {
                         setMarks(e.target.value);
-                        if (fieldErrors.marks) setFieldErrors((p) => ({ ...p, marks: '' }));
+
+                        if (fieldErrors.marks) {
+                          setFieldErrors((p) => ({ ...p, marks: '' }));
+                        }
                       }}
                       disabled={saving}
                     />
-                    {fieldErrors.marks ? <span className="form-error">{fieldErrors.marks}</span> : null}
+
+                    {fieldErrors.marks ? (
+                      <span className="form-error">{fieldErrors.marks}</span>
+                    ) : null}
                   </div>
                 </div>
 
@@ -420,4 +553,3 @@ export function AdminQuestionsPage() {
     </AdminLayout>
   );
 }
-

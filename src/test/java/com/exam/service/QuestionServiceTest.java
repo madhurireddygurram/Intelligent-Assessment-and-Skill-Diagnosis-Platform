@@ -31,6 +31,7 @@ class QuestionServiceTest {
     void shouldAddValidQuestion() throws Exception {
         Question question = new Question(
                 0, 1, "What is Java?",
+                "Java Basics",
                 "Programming language", "Database",
                 "Operating system", "Browser", 'b', 2
         );
@@ -51,6 +52,7 @@ class QuestionServiceTest {
     void shouldRejectInvalidExamId() throws Exception {
         Question question = new Question(
                 0, 0, "What is Java?",
+                "Java Basics",
                 "A", "B", "C", "D", 'A', 2
         );
 
@@ -64,6 +66,7 @@ class QuestionServiceTest {
     void shouldRejectNonExistingExam() throws Exception {
         Question question = new Question(
                 0, 1, "What is Java?",
+                "Java Basics",
                 "A", "B", "C", "D", 'A', 2
         );
 
@@ -79,6 +82,7 @@ class QuestionServiceTest {
     void shouldRejectEmptyQuestionText() throws Exception {
         Question question = new Question(
                 0, 1, "   ",
+                "Java Basics",
                 "A", "B", "C", "D", 'A', 2
         );
 
@@ -92,9 +96,66 @@ class QuestionServiceTest {
     }
 
     @Test
+    void shouldRejectMissingTopic() throws Exception {
+        Question question = new Question(
+                0, 1, "What is Java?",
+                "   ",
+                "A", "B", "C", "D", 'A', 2
+        );
+
+        when(examDAO.getExamById(1))
+                .thenReturn(new Exam(1, "Java Test", "Basics", 30, 20));
+
+        boolean result = questionService.addQuestion(question);
+
+        assertFalse(result);
+        verify(questionDAO, never()).addQuestion(any());
+    }
+
+    @Test
+    void shouldRejectTopicLongerThan100Characters() throws Exception {
+        String longTopic = "A".repeat(101);
+
+        Question question = new Question(
+                0, 1, "What is Java?",
+                longTopic,
+                "A", "B", "C", "D", 'A', 2
+        );
+
+        when(examDAO.getExamById(1))
+                .thenReturn(new Exam(1, "Java Test", "Basics", 30, 20));
+
+        boolean result = questionService.addQuestion(question);
+
+        assertFalse(result);
+        verify(questionDAO, never()).addQuestion(any());
+    }
+
+    @Test
+    void shouldTrimTopicBeforeSaving() throws Exception {
+        Question question = new Question(
+                0, 1, "What is Java?",
+                "  Java Basics  ",
+                "A", "B", "C", "D", 'A', 2
+        );
+
+        when(examDAO.getExamById(1))
+                .thenReturn(new Exam(1, "Java Test", "Basics", 30, 20));
+
+        when(questionDAO.addQuestion(question)).thenReturn(true);
+
+        boolean result = questionService.addQuestion(question);
+
+        assertTrue(result);
+        assertEquals("Java Basics", question.getTopic());
+        verify(questionDAO).addQuestion(question);
+    }
+
+    @Test
     void shouldRejectInvalidCorrectOption() throws Exception {
         Question question = new Question(
                 0, 1, "What is Java?",
+                "Java Basics",
                 "A", "B", "C", "D", 'E', 2
         );
 
@@ -111,6 +172,7 @@ class QuestionServiceTest {
     void shouldRejectZeroMarks() throws Exception {
         Question question = new Question(
                 0, 1, "What is Java?",
+                "Java Basics",
                 "A", "B", "C", "D", 'A', 0
         );
 
@@ -127,6 +189,7 @@ class QuestionServiceTest {
     void shouldRejectMissingOption() throws Exception {
         Question question = new Question(
                 0, 1, "What is Java?",
+                "Java Basics",
                 "A", "B", "", "D", 'A', 2
         );
 
@@ -151,8 +214,11 @@ class QuestionServiceTest {
     @Test
     void shouldReturnQuestionsForValidExamId() throws Exception {
         List<Question> expectedQuestions = List.of(
-                new Question(1, 1, "What is Java?",
-                        "Language", "Database", "OS", "Browser", 'A', 2)
+                new Question(
+                        1, 1, "What is Java?",
+                        "Java Basics",
+                        "Language", "Database", "OS", "Browser", 'A', 2
+                )
         );
 
         when(questionDAO.getQuestionsByExamId(1))
@@ -164,6 +230,8 @@ class QuestionServiceTest {
         assertEquals(1, actualQuestions.size());
         assertEquals("What is Java?",
                 actualQuestions.get(0).getQuestionText());
+        assertEquals("Java Basics",
+                actualQuestions.get(0).getTopic());
 
         verify(questionDAO).getQuestionsByExamId(1);
     }

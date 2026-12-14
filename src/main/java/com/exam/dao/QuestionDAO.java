@@ -1,3 +1,4 @@
+
 package com.exam.dao;
 
 import com.exam.db.DBConnection;
@@ -13,9 +14,9 @@ public class QuestionDAO {
     public boolean addQuestion(Question question) throws SQLException {
 
         String sql = "INSERT INTO questions " +
-                "(exam_id, question_text, option_a, option_b, " +
+                "(exam_id, question_text, topic, option_a, option_b, " +
                 "option_c, option_d, correct_option, marks) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(
@@ -23,12 +24,13 @@ public class QuestionDAO {
 
             ps.setInt(1, question.getExamId());
             ps.setString(2, question.getQuestionText());
-            ps.setString(3, question.getOptionA());
-            ps.setString(4, question.getOptionB());
-            ps.setString(5, question.getOptionC());
-            ps.setString(6, question.getOptionD());
-            ps.setString(7, String.valueOf(question.getCorrectOption()));
-            ps.setInt(8, question.getMarks());
+            ps.setString(3, question.getTopic());
+            ps.setString(4, question.getOptionA());
+            ps.setString(5, question.getOptionB());
+            ps.setString(6, question.getOptionC());
+            ps.setString(7, question.getOptionD());
+            ps.setString(8, String.valueOf(question.getCorrectOption()));
+            ps.setInt(9, question.getMarks());
 
             int rows = ps.executeUpdate();
 
@@ -51,7 +53,10 @@ public class QuestionDAO {
 
         List<Question> questions = new ArrayList<>();
 
-        String sql = "SELECT * FROM questions WHERE exam_id = ?";
+        String sql = "SELECT question_id, exam_id, question_text, topic, " +
+                "option_a, option_b, option_c, option_d, " +
+                "correct_option, marks " +
+                "FROM questions WHERE exam_id = ?";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -65,6 +70,7 @@ public class QuestionDAO {
                             rs.getInt("question_id"),
                             rs.getInt("exam_id"),
                             rs.getString("question_text"),
+                            rs.getString("topic"),
                             rs.getString("option_a"),
                             rs.getString("option_b"),
                             rs.getString("option_c"),

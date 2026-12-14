@@ -20,21 +20,28 @@ public class QuestionController {
     private final QuestionService questionService =
             new QuestionService();
 
-    // 1. Add Question
+    // Add Question
     @PostMapping
     public ResponseEntity<?> addQuestion(
             @RequestBody QuestionCreateRequest request)
             throws SQLException {
 
+        if (request.correctOption() == null ||
+                request.correctOption().trim().isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body("Correct option is required.");
+        }
+
         Question question = new Question(
                 0,
                 request.examId(),
                 request.questionText(),
+                request.topic(),
                 request.optionA(),
                 request.optionB(),
                 request.optionC(),
                 request.optionD(),
-                request.correctOption().charAt(0),
+                request.correctOption().trim().charAt(0),
                 request.marks()
         );
 
@@ -50,7 +57,7 @@ public class QuestionController {
                         + question.getQuestionId());
     }
 
-    // 2. Get Questions By Exam ID
+    // Get Questions By Exam ID
     @GetMapping("/exam/{examId}")
     public ResponseEntity<List<QuestionResponse>> getQuestionsByExamId(
             @PathVariable("examId") int examId)
@@ -72,6 +79,7 @@ public class QuestionController {
                 question.getQuestionId(),
                 question.getExamId(),
                 question.getQuestionText(),
+                question.getTopic(),
                 question.getOptionA(),
                 question.getOptionB(),
                 question.getOptionC(),
