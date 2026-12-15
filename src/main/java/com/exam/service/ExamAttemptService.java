@@ -17,31 +17,49 @@ public class ExamAttemptService {
     private final ExamAttemptDAO attemptDAO;
     private final ExamDAO examDAO;
     private final ExamService examService;
+    private final QuestionSelectionService questionSelectionService;
 
     private static final ZoneId INDIA_ZONE =
             ZoneId.of("Asia/Kolkata");
 
-    // Default constructor used by the application.
+    // Application constructor.
     public ExamAttemptService() {
         this(
                 new ExamAttemptDAO(),
                 new ExamDAO(),
-                new ExamService()
+                new ExamService(),
+                new QuestionSelectionService()
         );
     }
 
-    // Constructor used by unit tests to inject mock dependencies.
+    // Existing constructor retained for compatibility with legacy tests.
     public ExamAttemptService(
             ExamAttemptDAO attemptDAO,
             ExamDAO examDAO,
             ExamService examService) {
 
+        this(
+                attemptDAO,
+                examDAO,
+                examService,
+                null
+        );
+    }
+
+    // Constructor for injecting dependencies and testing adaptive selection.
+    public ExamAttemptService(
+            ExamAttemptDAO attemptDAO,
+            ExamDAO examDAO,
+            ExamService examService,
+            QuestionSelectionService questionSelectionService) {
+
         this.attemptDAO = attemptDAO;
         this.examDAO = examDAO;
         this.examService = examService;
+        this.questionSelectionService = questionSelectionService;
     }
 
-    // Start a new exam attempt. Multiple attempts are allowed.
+    // Start a new exam attempt.
     public int startExam(int studentId, int examId)
             throws SQLException {
 
@@ -59,32 +77,55 @@ public class ExamAttemptService {
             return -3;
         }
 
-        return attemptDAO.startExam(studentId, examId);
+        // Compatibility path for existing three-argument constructor.
+        if (questionSelectionService == null) {
+            return attemptDAO.startExam(studentId, examId);
+        }
+
+        List<Integer> questionIds =
+                questionSelectionService.selectQuestionIds(
+                        studentId,
+                        exam
+                );
+
+        if (questionIds == null || questionIds.isEmpty()) {
+            return exam.isAdaptiveEnabled() ? -2 : -1;
+        }
+
+        // Adaptive exams must contain exactly 20 selected questions.
+        if (exam.isAdaptiveEnabled() && questionIds.size() != 20) {
+            return -2;
+        }
+
+        // Create the attempt and assign questions transactionally.
+        return attemptDAO.startExam(
+                studentId,
+                examId,
+                questionIds
+        );
     }
 
-    // Get attempt by ID.
     public ExamAttempt getAttemptById(int attemptId)
             throws SQLException {
 
         return attemptDAO.getAttemptById(attemptId);
     }
 
-    // Get all attempts belonging to a student.
     public List<ExamAttempt> getAttemptsByStudentId(int studentId)
             throws SQLException {
 
         return attemptDAO.getAttemptsByStudentId(studentId);
     }
 
-    // Get a student's previous attempt for a particular exam.
     public ExamAttempt getAttemptByStudentAndExam(
             int studentId, int examId) throws SQLException {
 
         return attemptDAO.getAttemptByStudentAndExam(
-                studentId, examId);
+                studentId,
+                examId
+        );
     }
 
-    // Update heartbeat for an active attempt.
     public boolean updateLastActivity(int attemptId)
             throws SQLException {
 
@@ -100,7 +141,6 @@ public class ExamAttemptService {
             return false;
         }
 
-        // Do not update activity if the exam time has expired.
         if (isTimeExpired(attemptId)) {
             return false;
         }
@@ -108,7 +148,6 @@ public class ExamAttemptService {
         return attemptDAO.updateLastActivity(attemptId);
     }
 
-    // Abandon an active attempt.
     public boolean abandonAttempt(int attemptId)
             throws SQLException {
 
@@ -124,7 +163,6 @@ public class ExamAttemptService {
             return false;
         }
 
-        // An expired attempt should be automatically submitted.
         if (isTimeExpired(attemptId)) {
             return false;
         }
@@ -132,7 +170,6 @@ public class ExamAttemptService {
         return attemptDAO.abandonAttempt(attemptId);
     }
 
-    // Calculate the exam deadline.
     public LocalDateTime getExamDeadline(int attemptId)
             throws SQLException {
 
@@ -165,7 +202,6 @@ public class ExamAttemptService {
         return durationDeadline;
     }
 
-    // Get remaining time in seconds.
     public long getRemainingSeconds(int attemptId)
             throws SQLException {
 
@@ -193,7 +229,6 @@ public class ExamAttemptService {
         return Math.max(0, remaining);
     }
 
-    // Check whether the exam time has expired.
     public boolean isTimeExpired(int attemptId)
             throws SQLException {
 

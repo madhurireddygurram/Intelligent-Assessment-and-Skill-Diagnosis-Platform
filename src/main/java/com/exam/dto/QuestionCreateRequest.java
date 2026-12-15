@@ -1,4 +1,3 @@
-
 package com.exam.dto;
 
 public record QuestionCreateRequest(
@@ -10,5 +9,6 @@ public record QuestionCreateRequest(
         String optionC,
         String optionD,
         String correctOption,
-        int marks
+        int marks,
+        String difficulty
 ) {}

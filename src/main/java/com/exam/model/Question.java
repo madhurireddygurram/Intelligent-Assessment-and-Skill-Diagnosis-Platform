@@ -1,4 +1,3 @@
-
 package com.exam.model;
 
 public class Question {
@@ -7,21 +6,46 @@ public class Question {
     private int examId;
     private String questionText;
     private String topic;
-
     private String optionA;
     private String optionB;
     private String optionC;
     private String optionD;
-
     private char correctOption;
     private int marks;
+    private String difficulty;
 
-    // Constructor
-    public Question(int questionId, int examId, String questionText,
-                    String topic,
-                    String optionA, String optionB,
-                    String optionC, String optionD,
-                    char correctOption, int marks) {
+    // Keeps existing code compatible
+    public Question(
+            int questionId,
+            int examId,
+            String questionText,
+            String topic,
+            String optionA,
+            String optionB,
+            String optionC,
+            String optionD,
+            char correctOption,
+            int marks) {
+
+        this(
+                questionId, examId, questionText, topic,
+                optionA, optionB, optionC, optionD,
+                correctOption, marks, "MEDIUM"
+        );
+    }
+
+    public Question(
+            int questionId,
+            int examId,
+            String questionText,
+            String topic,
+            String optionA,
+            String optionB,
+            String optionC,
+            String optionD,
+            char correctOption,
+            int marks,
+            String difficulty) {
 
         this.questionId = questionId;
         this.examId = examId;
@@ -33,100 +57,51 @@ public class Question {
         this.optionD = optionD;
         this.correctOption = correctOption;
         this.marks = marks;
+        this.difficulty = difficulty == null ? "MEDIUM" : difficulty;
     }
 
-    // Getters
-    public int getQuestionId() {
-        return questionId;
-    }
+    public int getQuestionId() { return questionId; }
+    public void setQuestionId(int questionId) { this.questionId = questionId; }
 
-    public int getExamId() {
-        return examId;
-    }
+    public int getExamId() { return examId; }
+    public void setExamId(int examId) { this.examId = examId; }
 
-    public String getQuestionText() {
-        return questionText;
-    }
+    public String getQuestionText() { return questionText; }
+    public void setQuestionText(String questionText) { this.questionText = questionText; }
 
-    public String getTopic() {
-        return topic;
-    }
+    public String getTopic() { return topic; }
+    public void setTopic(String topic) { this.topic = topic; }
 
-    public String getOptionA() {
-        return optionA;
-    }
+    public String getOptionA() { return optionA; }
+    public void setOptionA(String optionA) { this.optionA = optionA; }
 
-    public String getOptionB() {
-        return optionB;
-    }
+    public String getOptionB() { return optionB; }
+    public void setOptionB(String optionB) { this.optionB = optionB; }
 
-    public String getOptionC() {
-        return optionC;
-    }
+    public String getOptionC() { return optionC; }
+    public void setOptionC(String optionC) { this.optionC = optionC; }
 
-    public String getOptionD() {
-        return optionD;
-    }
+    public String getOptionD() { return optionD; }
+    public void setOptionD(String optionD) { this.optionD = optionD; }
 
-    public char getCorrectOption() {
-        return correctOption;
-    }
+    public char getCorrectOption() { return correctOption; }
+    public void setCorrectOption(char correctOption) { this.correctOption = correctOption; }
 
-    public int getMarks() {
-        return marks;
-    }
+    public int getMarks() { return marks; }
+    public void setMarks(int marks) { this.marks = marks; }
 
-    // Setters
-    public void setQuestionId(int questionId) {
-        this.questionId = questionId;
-    }
+    public String getDifficulty() { return difficulty; }
+    public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
 
-    public void setExamId(int examId) {
-        this.examId = examId;
-    }
-
-    public void setQuestionText(String questionText) {
-        this.questionText = questionText;
-    }
-
-    public void setTopic(String topic) {
-        this.topic = topic;
-    }
-
-    public void setOptionA(String optionA) {
-        this.optionA = optionA;
-    }
-
-    public void setOptionB(String optionB) {
-        this.optionB = optionB;
-    }
-
-    public void setOptionC(String optionC) {
-        this.optionC = optionC;
-    }
-
-    public void setOptionD(String optionD) {
-        this.optionD = optionD;
-    }
-
-    public void setCorrectOption(char correctOption) {
-        this.correctOption = correctOption;
-    }
-
-    public void setMarks(int marks) {
-        this.marks = marks;
-    }
-
-    // toString()
     @Override
     public String toString() {
-        return "Question ID: " + questionId +
-               "\nQuestion: " + questionText +
-               "\nTopic: " + topic +
-               "\nOption A: " + optionA +
-               "\nOption B: " + optionB +
-               "\nOption C: " + optionC +
-               "\nOption D: " + optionD +
-               "\nMarks: " + marks;
+        return "Question{" +
+                "questionId=" + questionId +
+                ", examId=" + examId +
+                ", questionText='" + questionText + '\'' +
+                ", topic='" + topic + '\'' +
+                ", difficulty='" + difficulty + '\'' +
+                ", marks=" + marks +
+                '}';
     }
 }

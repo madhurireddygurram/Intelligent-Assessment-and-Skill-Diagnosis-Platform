@@ -12,8 +12,9 @@ public class Exam {
     private int totalMarks;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
+    private boolean adaptiveEnabled;
 
-    // Existing constructor - keeps old code compatible
+    // Existing constructor
     public Exam(int examId, String examName, String description,
             int durationMinutes, int totalMarks) {
 
@@ -22,6 +23,7 @@ public class Exam {
         this.description = description;
         this.durationMinutes = durationMinutes;
         this.totalMarks = totalMarks;
+        this.adaptiveEnabled = false;
     }
 
     // Constructor with exam schedule
@@ -32,6 +34,17 @@ public class Exam {
         this(examId, examName, description, durationMinutes, totalMarks);
         this.startTime = startTime;
         this.endTime = endTime;
+    }
+
+    // Constructor with adaptive setting
+    public Exam(int examId, String examName, String description,
+            int durationMinutes, int totalMarks,
+            LocalDateTime startTime, LocalDateTime endTime,
+            boolean adaptiveEnabled) {
+
+        this(examId, examName, description, durationMinutes, totalMarks,
+                startTime, endTime);
+        this.adaptiveEnabled = adaptiveEnabled;
     }
 
     public int getExamId() {
@@ -62,6 +75,10 @@ public class Exam {
         return endTime;
     }
 
+    public boolean isAdaptiveEnabled() {
+        return adaptiveEnabled;
+    }
+
     public void setExamId(int examId) {
         this.examId = examId;
     }
@@ -90,6 +107,10 @@ public class Exam {
         this.endTime = endTime;
     }
 
+    public void setAdaptiveEnabled(boolean adaptiveEnabled) {
+        this.adaptiveEnabled = adaptiveEnabled;
+    }
+
     @Override
     public String toString() {
         return "Exam ID: " + examId +
@@ -98,6 +119,7 @@ public class Exam {
                 "\nDuration: " + durationMinutes + " minutes" +
                 "\nTotal Marks: " + totalMarks +
                 "\nStart Time: " + startTime +
-                "\nEnd Time: " + endTime;
+                "\nEnd Time: " + endTime +
+                "\nAdaptive Enabled: " + adaptiveEnabled;
     }
 }

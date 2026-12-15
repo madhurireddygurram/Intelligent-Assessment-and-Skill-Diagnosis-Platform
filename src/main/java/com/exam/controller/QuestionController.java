@@ -1,4 +1,3 @@
-
 package com.exam.controller;
 
 import com.exam.dto.QuestionCreateRequest;
@@ -20,7 +19,6 @@ public class QuestionController {
     private final QuestionService questionService =
             new QuestionService();
 
-    // Add Question
     @PostMapping
     public ResponseEntity<?> addQuestion(
             @RequestBody QuestionCreateRequest request)
@@ -42,7 +40,8 @@ public class QuestionController {
                 request.optionC(),
                 request.optionD(),
                 request.correctOption().trim().charAt(0),
-                request.marks()
+                request.marks(),
+                request.difficulty()
         );
 
         boolean added = questionService.addQuestion(question);
@@ -57,7 +56,6 @@ public class QuestionController {
                         + question.getQuestionId());
     }
 
-    // Get Questions By Exam ID
     @GetMapping("/exam/{examId}")
     public ResponseEntity<List<QuestionResponse>> getQuestionsByExamId(
             @PathVariable("examId") int examId)
@@ -72,7 +70,6 @@ public class QuestionController {
         return ResponseEntity.ok(questions);
     }
 
-    // Convert Question to safe response
     private QuestionResponse toResponse(Question question) {
 
         return new QuestionResponse(
@@ -84,7 +81,8 @@ public class QuestionController {
                 question.getOptionB(),
                 question.getOptionC(),
                 question.getOptionD(),
-                question.getMarks()
+                question.getMarks(),
+                question.getDifficulty()
         );
     }
 }

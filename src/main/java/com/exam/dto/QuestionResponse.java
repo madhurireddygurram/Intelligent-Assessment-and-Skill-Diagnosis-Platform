@@ -1,4 +1,3 @@
-
 package com.exam.dto;
 
 public record QuestionResponse(
@@ -10,5 +9,6 @@ public record QuestionResponse(
         String optionB,
         String optionC,
         String optionD,
-        int marks
+        int marks,
+        String difficulty
 ) {}

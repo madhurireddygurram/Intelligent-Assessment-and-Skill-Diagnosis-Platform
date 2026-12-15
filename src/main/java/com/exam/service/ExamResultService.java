@@ -21,7 +21,6 @@ public class ExamResultService {
     private final ExamDAO examDAO;
     private final ConnectionProvider connectionProvider;
 
-    // Default constructor used by the application.
     public ExamResultService() {
         this(
                 new ExamAttemptDAO(),
@@ -30,7 +29,6 @@ public class ExamResultService {
         );
     }
 
-    // Constructor used by unit tests.
     public ExamResultService(
             ExamAttemptDAO attemptDAO,
             ExamDAO examDAO,
@@ -58,6 +56,19 @@ public class ExamResultService {
                 WHERE sa.attempt_id = ?
                 AND UPPER(sa.selected_option) = UPPER(q.correct_option)
                 AND q.exam_id = ?
+                AND (
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM attempt_questions aqx
+                        WHERE aqx.attempt_id = sa.attempt_id
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM attempt_questions aq
+                        WHERE aq.attempt_id = sa.attempt_id
+                        AND aq.question_id = q.question_id
+                    )
+                )
                 """;
 
         String updateSql = """
@@ -67,6 +78,28 @@ public class ExamResultService {
                 WHERE attempt_id = ? AND status = 'IN_PROGRESS'
                 """;
 
+        String updateCorrectnessSql = """
+                UPDATE student_answers sa
+                JOIN questions q
+                    ON sa.question_id = q.question_id
+                SET sa.is_correct =
+                    (UPPER(sa.selected_option) = UPPER(q.correct_option))
+                WHERE sa.attempt_id = ?
+                AND (
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM attempt_questions aqx
+                        WHERE aqx.attempt_id = sa.attempt_id
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM attempt_questions aq
+                        WHERE aq.attempt_id = sa.attempt_id
+                        AND aq.question_id = q.question_id
+                    )
+                )
+                """;
+
         try (Connection con = connectionProvider.getConnection()) {
 
             con.setAutoCommit(false);
@@ -74,6 +107,7 @@ public class ExamResultService {
             try {
                 int examId;
 
+                // Lock the attempt to prevent duplicate submissions.
                 try (PreparedStatement lockPs =
                              con.prepareStatement(lockSql)) {
 
@@ -96,6 +130,7 @@ public class ExamResultService {
                     }
                 }
 
+                // Calculate score using only assigned questions.
                 int score;
 
                 try (PreparedStatement ps =
@@ -110,6 +145,7 @@ public class ExamResultService {
                     }
                 }
 
+                // Save score and submit attempt.
                 try (PreparedStatement ps =
                              con.prepareStatement(updateSql)) {
 
@@ -122,13 +158,9 @@ public class ExamResultService {
                     }
                 }
 
+                // Update correctness only for assigned questions.
                 try (PreparedStatement ps =
-                             con.prepareStatement(
-                                     "UPDATE student_answers sa " +
-                                     "JOIN questions q ON sa.question_id = q.question_id " +
-                                     "SET sa.is_correct = " +
-                                     "(UPPER(sa.selected_option) = UPPER(q.correct_option)) " +
-                                     "WHERE sa.attempt_id = ?")) {
+                             con.prepareStatement(updateCorrectnessSql)) {
 
                     ps.setInt(1, attemptId);
                     ps.executeUpdate();
@@ -151,7 +183,8 @@ public class ExamResultService {
     public boolean autoSubmitIfTimeExpired(int attemptId)
             throws SQLException {
 
-        ExamAttempt attempt = attemptDAO.getAttemptById(attemptId);
+        ExamAttempt attempt =
+                attemptDAO.getAttemptById(attemptId);
 
         if (attempt == null) {
             throw new IllegalArgumentException("Invalid attempt ID.");
@@ -161,7 +194,8 @@ public class ExamResultService {
             return false;
         }
 
-        Exam exam = examDAO.getExamById(attempt.getExamId());
+        Exam exam =
+                examDAO.getExamById(attempt.getExamId());
 
         if (exam == null || attempt.getStartedAt() == null) {
             throw new IllegalStateException(
@@ -169,13 +203,15 @@ public class ExamResultService {
             );
         }
 
-        LocalDateTime durationDeadline = attempt.getStartedAt()
-                .plusMinutes(exam.getDurationMinutes());
+        LocalDateTime durationDeadline =
+                attempt.getStartedAt()
+                        .plusMinutes(exam.getDurationMinutes());
 
-        LocalDateTime deadline = (exam.getEndTime() != null &&
-                exam.getEndTime().isBefore(durationDeadline))
-                ? exam.getEndTime()
-                : durationDeadline;
+        LocalDateTime deadline =
+                (exam.getEndTime() != null &&
+                        exam.getEndTime().isBefore(durationDeadline))
+                        ? exam.getEndTime()
+                        : durationDeadline;
 
         if (LocalDateTime.now(INDIA_ZONE).isBefore(deadline)) {
             return false;

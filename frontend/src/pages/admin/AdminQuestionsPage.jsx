@@ -30,6 +30,7 @@ export function AdminQuestionsPage() {
   // Add question form
   const [questionText, setQuestionText] = useState('');
   const [topic, setTopic] = useState('');
+  const [difficulty, setDifficulty] = useState('MEDIUM');
   const [optionA, setOptionA] = useState('');
   const [optionB, setOptionB] = useState('');
   const [optionC, setOptionC] = useState('');
@@ -124,6 +125,10 @@ export function AdminQuestionsPage() {
       errors.topic = 'Topic cannot exceed 100 characters.';
     }
 
+    if (!['EASY', 'MEDIUM', 'HARD'].includes(difficulty)) {
+      errors.difficulty = 'Select a valid difficulty.';
+    }
+
     if (!optionA.trim()) errors.optionA = 'Option A is required.';
     if (!optionB.trim()) errors.optionB = 'Option B is required.';
     if (!optionC.trim()) errors.optionC = 'Option C is required.';
@@ -163,6 +168,7 @@ export function AdminQuestionsPage() {
         optionD: optionD.trim(),
         correctOption,
         marks: Number(marks),
+        difficulty,
       });
 
       setSubmitSuccess(
@@ -173,6 +179,7 @@ export function AdminQuestionsPage() {
 
       setQuestionText('');
       setTopic('');
+      setDifficulty('MEDIUM');
       setOptionA('');
       setOptionB('');
       setOptionC('');
@@ -269,7 +276,6 @@ export function AdminQuestionsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div className="alert alert-info">
                 <Info size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
-
                 <span>
                   For assessment security, correct answer keys are hidden in the question bank
                   overview.
@@ -304,9 +310,21 @@ export function AdminQuestionsPage() {
                       </span>
                     </div>
 
-                    <div style={{ marginTop: '10px', marginBottom: '8px' }}>
+                    <div
+                      style={{
+                        marginTop: '10px',
+                        marginBottom: '8px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '8px',
+                      }}
+                    >
                       <span className="badge badge-neutral">
                         Topic: {q.topic || 'Uncategorized'}
+                      </span>
+
+                      <span className="badge badge-neutral">
+                        Difficulty: {q.difficulty || 'MEDIUM'}
                       </span>
                     </div>
 
@@ -411,7 +429,6 @@ export function AdminQuestionsPage() {
                     value={questionText}
                     onChange={(e) => {
                       setQuestionText(e.target.value);
-
                       if (fieldErrors.questionText) {
                         setFieldErrors((p) => ({ ...p, questionText: '' }));
                       }
@@ -439,7 +456,6 @@ export function AdminQuestionsPage() {
                     value={topic}
                     onChange={(e) => {
                       setTopic(e.target.value);
-
                       if (fieldErrors.topic) {
                         setFieldErrors((p) => ({ ...p, topic: '' }));
                       }
@@ -453,6 +469,38 @@ export function AdminQuestionsPage() {
                     <span style={{ fontSize: '12px', color: 'var(--color-ink-500)' }}>
                       Maximum 100 characters. Questions with the same topic will be
                       grouped for performance analysis.
+                    </span>
+                  )}
+                </div>
+
+                {/* Difficulty Field */}
+                <div className="form-group">
+                  <label htmlFor="q-difficulty" className="form-label">
+                    Difficulty Level *
+                  </label>
+
+                  <select
+                    id="q-difficulty"
+                    className={`form-control ${fieldErrors.difficulty ? 'is-invalid' : ''}`}
+                    value={difficulty}
+                    onChange={(e) => {
+                      setDifficulty(e.target.value);
+                      if (fieldErrors.difficulty) {
+                        setFieldErrors((p) => ({ ...p, difficulty: '' }));
+                      }
+                    }}
+                    disabled={saving}
+                  >
+                    <option value="EASY">Easy</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HARD">Hard</option>
+                  </select>
+
+                  {fieldErrors.difficulty ? (
+                    <span className="form-error">{fieldErrors.difficulty}</span>
+                  ) : (
+                    <span style={{ fontSize: '12px', color: 'var(--color-ink-500)' }}>
+                      Choose the expected difficulty of this question.
                     </span>
                   )}
                 </div>
@@ -476,7 +524,6 @@ export function AdminQuestionsPage() {
                       value={opt.val}
                       onChange={(e) => {
                         opt.setter(e.target.value);
-
                         if (fieldErrors[opt.key]) {
                           setFieldErrors((p) => ({ ...p, [opt.key]: '' }));
                         }
@@ -528,7 +575,6 @@ export function AdminQuestionsPage() {
                       value={marks}
                       onChange={(e) => {
                         setMarks(e.target.value);
-
                         if (fieldErrors.marks) {
                           setFieldErrors((p) => ({ ...p, marks: '' }));
                         }

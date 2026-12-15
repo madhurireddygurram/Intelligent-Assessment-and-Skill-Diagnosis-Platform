@@ -1,4 +1,3 @@
-
 package com.exam.service;
 
 import com.exam.dao.QuestionDAO;
@@ -8,24 +7,25 @@ import com.exam.dao.ExamDAO;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
 
 public class QuestionService {
 
     private final QuestionDAO questionDAO;
     private final ExamDAO examDAO;
 
-    // Used by the actual application
+    private static final Set<String> VALID_DIFFICULTIES =
+            Set.of("EASY", "MEDIUM", "HARD");
+
     public QuestionService() {
         this(new QuestionDAO(), new ExamDAO());
     }
 
-    // Used for testing with mock DAO objects
     public QuestionService(QuestionDAO questionDAO, ExamDAO examDAO) {
         this.questionDAO = questionDAO;
         this.examDAO = examDAO;
     }
 
-    // Add a question to an existing exam
     public boolean addQuestion(Question question) throws SQLException {
 
         if (question.getExamId() <= 0) {
@@ -83,10 +83,24 @@ public class QuestionService {
 
         question.setCorrectOption(correct);
 
+        String difficulty = question.getDifficulty();
+
+        if (difficulty == null || difficulty.trim().isEmpty()) {
+            difficulty = "MEDIUM";
+        }
+
+        difficulty = difficulty.trim().toUpperCase();
+
+        if (!VALID_DIFFICULTIES.contains(difficulty)) {
+            System.out.println("Difficulty must be EASY, MEDIUM or HARD.");
+            return false;
+        }
+
+        question.setDifficulty(difficulty);
+
         return questionDAO.addQuestion(question);
     }
 
-    // Get questions for an exam
     public List<Question> getQuestionsByExamId(int examId)
             throws SQLException {
 

@@ -11,12 +11,13 @@ import java.util.List;
 
 public class ExamDAO {
 
-    // Create a new exam with optional schedule
+    // Create a new exam with optional schedule and adaptive setting
     public boolean createExam(Exam exam) throws SQLException {
 
         String sql = "INSERT INTO exams " +
-                "(exam_name, description, duration_minutes, total_marks, start_time, end_time) " +
-                "VALUES (?, ?, ?, ?, ?, ?)";
+                "(exam_name, description, duration_minutes, total_marks, " +
+                "start_time, end_time, adaptive_enabled) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(
@@ -32,6 +33,8 @@ public class ExamDAO {
 
             ps.setTimestamp(6, exam.getEndTime() == null
                     ? null : Timestamp.valueOf(exam.getEndTime()));
+
+            ps.setBoolean(7, exam.isAdaptiveEnabled());
 
             int rows = ps.executeUpdate();
 
@@ -133,7 +136,8 @@ public class ExamDAO {
                 rs.getInt("duration_minutes"),
                 rs.getInt("total_marks"),
                 startTime,
-                endTime
+                endTime,
+                rs.getBoolean("adaptive_enabled")
         );
     }
 }

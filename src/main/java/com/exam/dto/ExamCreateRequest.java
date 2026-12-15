@@ -20,6 +20,18 @@ public record ExamCreateRequest(
 
         @NotNull(message = "Total marks are required")
         @Min(value = 1, message = "Total marks must be at least 1")
-        Integer totalMarks
+        Integer totalMarks,
 
-) {}
+        boolean adaptiveEnabled
+
+) {
+    // Keeps older four-argument construction compatible
+    public ExamCreateRequest(
+            String examName,
+            String description,
+            Integer durationMinutes,
+            Integer totalMarks) {
+
+        this(examName, description, durationMinutes, totalMarks, false);
+    }
+}

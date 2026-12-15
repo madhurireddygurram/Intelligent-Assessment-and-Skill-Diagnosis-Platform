@@ -34,7 +34,6 @@ public class ExamAttemptController {
     private final ExamResultService resultService =
             new ExamResultService();
 
-    // Start a new exam using the logged-in student's identity.
     @PostMapping("/start")
     public ResponseEntity<?> startExam(
             @RequestBody StartExamRequest request,
@@ -51,9 +50,14 @@ public class ExamAttemptController {
                     .body("This exam is currently unavailable. Please check its scheduled start and end times.");
         }
 
+        if (attemptId == -2) {
+            return ResponseEntity.badRequest()
+                    .body("This adaptive examination requires at least 20 available questions.");
+        }
+
         if (attemptId <= 0) {
             return ResponseEntity.badRequest()
-                    .body("Unable to start examination. Check the exam ID.");
+                    .body("Unable to start examination. Check the exam ID and question availability.");
         }
 
         ExamAttempt attempt =
@@ -63,7 +67,6 @@ public class ExamAttemptController {
                 .body(toResponse(attempt));
     }
 
-    // Get attempt details only when the attempt belongs to this student.
     @GetMapping("/{attemptId}")
     public ResponseEntity<?> getAttempt(
             @PathVariable int attemptId,
@@ -84,7 +87,6 @@ public class ExamAttemptController {
         return ResponseEntity.ok(toResponse(attempt));
     }
 
-    // Get questions only for this student's active attempt.
     @GetMapping("/{attemptId}/questions")
     public ResponseEntity<?> getAttemptQuestions(
             @PathVariable int attemptId,
@@ -103,9 +105,10 @@ public class ExamAttemptController {
         }
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
-            String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
-                    ? "This examination attempt was abandoned and cannot be resumed."
-                    : "This examination has already been submitted.";
+            String message =
+                    "ABANDONED".equalsIgnoreCase(attempt.getStatus())
+                            ? "This examination attempt was abandoned and cannot be resumed."
+                            : "This examination has already been submitted.";
 
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(message);
@@ -117,11 +120,13 @@ public class ExamAttemptController {
         }
 
         return ResponseEntity.ok(
-                studentExamService.getExamQuestions(
-                        attempt.getExamId()));
+                studentExamService.getAttemptQuestions(
+                        attemptId,
+                        attempt.getExamId()
+                )
+        );
     }
 
-    // Save an answer only for the logged-in student's attempt.
     @PostMapping("/answers")
     public ResponseEntity<?> submitAnswer(
             @RequestBody StudentAnswerRequest request,
@@ -169,7 +174,6 @@ public class ExamAttemptController {
                 Map.of("message", "Answer saved successfully."));
     }
 
-    // Get remaining time only for the owner's attempt.
     @GetMapping("/{attemptId}/time")
     public ResponseEntity<?> getRemainingTime(
             @PathVariable int attemptId,
@@ -194,7 +198,6 @@ public class ExamAttemptController {
                 Map.of("remainingSeconds", remainingSeconds));
     }
 
-    // Update heartbeat only for the owner's active attempt.
     @PostMapping("/{attemptId}/heartbeat")
     public ResponseEntity<?> heartbeat(
             @PathVariable int attemptId,
@@ -213,9 +216,10 @@ public class ExamAttemptController {
         }
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
-            String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
-                    ? "This examination attempt was abandoned due to inactivity and cannot be resumed."
-                    : "This examination has already been submitted.";
+            String message =
+                    "ABANDONED".equalsIgnoreCase(attempt.getStatus())
+                            ? "This examination attempt was abandoned due to inactivity and cannot be resumed."
+                            : "This examination has already been submitted.";
 
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(message);
@@ -238,7 +242,6 @@ public class ExamAttemptController {
                 Map.of("message", "Activity updated successfully."));
     }
 
-    // Abandon only the logged-in student's own attempt.
     @PostMapping("/{attemptId}/exit")
     public ResponseEntity<?> exitExam(
             @PathVariable int attemptId,
@@ -257,9 +260,10 @@ public class ExamAttemptController {
         }
 
         if (!"IN_PROGRESS".equalsIgnoreCase(attempt.getStatus())) {
-            String message = "ABANDONED".equalsIgnoreCase(attempt.getStatus())
-                    ? "This examination attempt has already been abandoned."
-                    : "This examination has already been submitted.";
+            String message =
+                    "ABANDONED".equalsIgnoreCase(attempt.getStatus())
+                            ? "This examination attempt has already been abandoned."
+                            : "This examination has already been submitted.";
 
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(message);
@@ -285,7 +289,6 @@ public class ExamAttemptController {
                 ));
     }
 
-    // Submit only the logged-in student's own attempt.
     @PostMapping("/{attemptId}/submit")
     public ResponseEntity<?> submitExam(
             @PathVariable int attemptId,
@@ -323,7 +326,6 @@ public class ExamAttemptController {
         }
     }
 
-    // Students can see only their own examination history.
     @GetMapping("/student/{studentId}")
     public ResponseEntity<?> getStudentAttempts(
             @PathVariable int studentId,
@@ -348,7 +350,6 @@ public class ExamAttemptController {
         return ResponseEntity.ok(responses);
     }
 
-    // Check whether the attempt belongs to the logged-in student.
     private boolean ownsAttempt(
             ExamAttempt attempt,
             AppUserPrincipal principal) {
@@ -362,7 +363,6 @@ public class ExamAttemptController {
                 .body("You are not allowed to access another student's examination data.");
     }
 
-    // Convert ExamAttempt into API response.
     private ExamAttemptResponse toResponse(
             ExamAttempt attempt) throws SQLException {
 

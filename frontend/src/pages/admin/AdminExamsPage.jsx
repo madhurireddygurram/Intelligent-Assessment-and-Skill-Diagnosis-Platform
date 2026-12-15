@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -56,6 +57,7 @@ export function AdminExamsPage() {
   const [description, setDescription] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('30');
   const [totalMarks, setTotalMarks] = useState('20');
+  const [adaptiveEnabled, setAdaptiveEnabled] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitSuccess, setSubmitSuccess] = useState('');
@@ -216,6 +218,7 @@ export function AdminExamsPage() {
         description: description.trim(),
         durationMinutes: Number(durationMinutes),
         totalMarks: Number(totalMarks),
+        adaptiveEnabled,
       });
 
       setSubmitSuccess(
@@ -226,6 +229,7 @@ export function AdminExamsPage() {
       setDescription('');
       setDurationMinutes('30');
       setTotalMarks('20');
+      setAdaptiveEnabled(false);
       setFieldErrors({});
 
       await loadExams();
@@ -276,11 +280,14 @@ export function AdminExamsPage() {
           ) : (
             <div className="exam-admin-list">
               {exams.map((exam) => {
-                const draft = scheduleDrafts[exam.examId] || createScheduleDraft(exam);
+                const draft =
+                  scheduleDrafts[exam.examId] || createScheduleDraft(exam);
                 const saving = savingScheduleId === exam.examId;
                 const statusMeta = getStatusMeta(exam.availabilityStatus);
                 const feedback = scheduleFeedback[exam.examId];
-                const hasSavedWindow = Boolean(exam.startTime && exam.endTime);
+                const hasSavedWindow = Boolean(
+                  exam.startTime && exam.endTime
+                );
 
                 return (
                   <article key={exam.examId} className="card exam-admin-card">
@@ -294,11 +301,28 @@ export function AdminExamsPage() {
                           >
                             Exam #{exam.examId}
                           </span>
+
                           <span className={`badge ${statusMeta.badgeClass}`}>
                             {statusMeta.label}
                           </span>
+
+                          <span
+                            className={`badge ${
+                              exam.adaptiveEnabled
+                                ? 'badge-primary'
+                                : 'badge-neutral'
+                            }`}
+                          >
+                            {exam.adaptiveEnabled
+                              ? 'Adaptive Exam'
+                              : 'Normal Exam'}
+                          </span>
                         </div>
-                        <h3 className="exam-admin-title">{exam.examName}</h3>
+
+                        <h3 className="exam-admin-title">
+                          {exam.examName}
+                        </h3>
+
                         <p className="exam-admin-description">
                           {exam.description || 'No description provided.'}
                         </p>
@@ -321,15 +345,18 @@ export function AdminExamsPage() {
                         <Clock size={15} color="#4f46e5" />
                         {exam.durationMinutes} min
                       </span>
+
                       <span className="exam-admin-meta-item">
                         <Award size={15} color="#0d9488" />
                         {exam.totalMarks} marks
                       </span>
+
                       {hasSavedWindow ? (
                         <span className="exam-admin-meta-item">
                           <CalendarClock size={15} color="#64748b" />
                           <span>
-                            {formatDateTime(exam.startTime)} &ndash; {formatDateTime(exam.endTime)}
+                            {formatDateTime(exam.startTime)} &ndash;{' '}
+                            {formatDateTime(exam.endTime)}
                           </span>
                         </span>
                       ) : null}
@@ -360,8 +387,8 @@ export function AdminExamsPage() {
 
                       {draft.alwaysAvailable ? (
                         <p className="exam-schedule-always-note">
-                          Date and time restrictions are disabled. Saving keeps this exam
-                          always available to students.
+                          Date and time restrictions are disabled. Saving
+                          keeps this exam always available to students.
                         </p>
                       ) : (
                         <div className="schedule-inputs-grid">
@@ -372,6 +399,7 @@ export function AdminExamsPage() {
                             >
                               Start Date &amp; Time (IST)
                             </label>
+
                             <input
                               id={`exam-start-${exam.examId}`}
                               type="datetime-local"
@@ -394,6 +422,7 @@ export function AdminExamsPage() {
                             >
                               End Date &amp; Time (IST)
                             </label>
+
                             <input
                               id={`exam-end-${exam.examId}`}
                               type="datetime-local"
@@ -417,13 +446,21 @@ export function AdminExamsPage() {
                             <div
                               role="status"
                               className={`exam-schedule-feedback ${
-                                feedback.type === 'success' ? 'is-success' : 'is-error'
+                                feedback.type === 'success'
+                                  ? 'is-success'
+                                  : 'is-error'
                               }`}
                             >
                               {feedback.type === 'success' ? (
-                                <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
+                                <CheckCircle2
+                                  size={15}
+                                  style={{ flexShrink: 0 }}
+                                />
                               ) : (
-                                <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                                <AlertCircle
+                                  size={15}
+                                  style={{ flexShrink: 0 }}
+                                />
                               )}
                               <span>{feedback.text}</span>
                             </div>
@@ -437,7 +474,9 @@ export function AdminExamsPage() {
                           disabled={saving}
                         >
                           <Save size={14} />
-                          <span>{saving ? 'Saving...' : 'Save Schedule'}</span>
+                          <span>
+                            {saving ? 'Saving...' : 'Save Schedule'}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -473,6 +512,7 @@ export function AdminExamsPage() {
             >
               <Plus size={18} />
             </div>
+
             <h2 style={{ fontSize: '18px', fontWeight: 700 }}>
               Create Examination
             </h2>
@@ -522,6 +562,7 @@ export function AdminExamsPage() {
               <label htmlFor="exam-name" className="form-label">
                 Exam Name *
               </label>
+
               <input
                 id="exam-name"
                 type="text"
@@ -538,8 +579,11 @@ export function AdminExamsPage() {
                 }}
                 disabled={creating}
               />
+
               {fieldErrors.examName && (
-                <span className="form-error">{fieldErrors.examName}</span>
+                <span className="form-error">
+                  {fieldErrors.examName}
+                </span>
               )}
             </div>
 
@@ -547,6 +591,7 @@ export function AdminExamsPage() {
               <label htmlFor="exam-description" className="form-label">
                 Description
               </label>
+
               <textarea
                 id="exam-description"
                 rows={3}
@@ -563,6 +608,7 @@ export function AdminExamsPage() {
                 <label htmlFor="exam-duration" className="form-label">
                   Duration (Minutes) *
                 </label>
+
                 <input
                   id="exam-duration"
                   type="number"
@@ -583,6 +629,7 @@ export function AdminExamsPage() {
                   }}
                   disabled={creating}
                 />
+
                 {fieldErrors.durationMinutes && (
                   <span className="form-error">
                     {fieldErrors.durationMinutes}
@@ -594,6 +641,7 @@ export function AdminExamsPage() {
                 <label htmlFor="exam-marks" className="form-label">
                   Total Marks *
                 </label>
+
                 <input
                   id="exam-marks"
                   type="number"
@@ -614,10 +662,58 @@ export function AdminExamsPage() {
                   }}
                   disabled={creating}
                 />
+
                 {fieldErrors.totalMarks && (
-                  <span className="form-error">{fieldErrors.totalMarks}</span>
+                  <span className="form-error">
+                    {fieldErrors.totalMarks}
+                  </span>
                 )}
               </div>
+            </div>
+
+            {/* Adaptive Exam Option */}
+            <div
+              style={{
+                padding: '14px',
+                border: '1px solid var(--color-border, #e2e8f0)',
+                borderRadius: '10px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <label
+                htmlFor="adaptive-enabled"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  id="adaptive-enabled"
+                  type="checkbox"
+                  checked={adaptiveEnabled}
+                  onChange={(e) => setAdaptiveEnabled(e.target.checked)}
+                  disabled={creating}
+                />
+                Enable Adaptive Exam
+              </label>
+
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: 'var(--color-ink-500)',
+                  margin: 0,
+                  lineHeight: 1.5,
+                }}
+              >
+                Adaptive exams select 20 questions based on the student's
+                previous performance. Add at least 20 categorized questions
+                with suitable difficulty levels before using this option.
+              </p>
             </div>
 
             <button

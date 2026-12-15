@@ -27,7 +27,6 @@ public class ExamController {
     private static final ZoneId INDIA_ZONE =
             ZoneId.of("Asia/Kolkata");
 
-    // 1. Create Exam
     @PostMapping
     public ResponseEntity<?> createExam(
             @Valid @RequestBody ExamCreateRequest request)
@@ -41,6 +40,8 @@ public class ExamController {
                 request.totalMarks()
         );
 
+        exam.setAdaptiveEnabled(request.adaptiveEnabled());
+
         boolean created = examService.createExam(exam);
 
         if (!created) {
@@ -52,7 +53,6 @@ public class ExamController {
                 .body(toResponse(exam));
     }
 
-    // 2. Get All Active Exams
     @GetMapping
     public ResponseEntity<List<ExamResponse>> getAllExams()
             throws SQLException {
@@ -65,7 +65,6 @@ public class ExamController {
         return ResponseEntity.ok(exams);
     }
 
-    // 3. Get Exam By ID
     @GetMapping("/{id}")
     public ResponseEntity<?> getExamById(
             @PathVariable("id") int id)
@@ -81,7 +80,6 @@ public class ExamController {
         return ResponseEntity.ok(toResponse(exam));
     }
 
-    // 4. Update or remove exam schedule
     @PutMapping("/{id}/schedule")
     public ResponseEntity<?> updateExamSchedule(
             @PathVariable("id") int id,
@@ -106,7 +104,6 @@ public class ExamController {
         return ResponseEntity.ok(toResponse(updatedExam));
     }
 
-    // Convert Exam to Response DTO
     private ExamResponse toResponse(Exam exam) {
 
         return new ExamResponse(
@@ -117,11 +114,11 @@ public class ExamController {
                 exam.getTotalMarks(),
                 exam.getStartTime(),
                 exam.getEndTime(),
-                getAvailabilityStatus(exam)
+                getAvailabilityStatus(exam),
+                exam.isAdaptiveEnabled()
         );
     }
 
-    // Determine exam availability using Indian Standard Time
     private String getAvailabilityStatus(Exam exam) {
 
         if (exam.getStartTime() == null &&

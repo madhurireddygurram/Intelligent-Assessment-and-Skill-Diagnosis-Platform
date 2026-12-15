@@ -6,10 +6,13 @@ import com.exam.model.ExamAttempt;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class ExamAttemptDAO {
 
+    // Existing method retained for compatibility.
     public int startExam(int studentId, int examId) throws SQLException {
 
         String checkStudentSQL =
@@ -55,6 +58,155 @@ public class ExamAttemptDAO {
         }
 
         return -1;
+    }
+
+    // Creates an attempt and assigns verified questions in one transaction.
+    public int startExam(
+            int studentId,
+            int examId,
+            List<Integer> questionIds) throws SQLException {
+
+        if (studentId <= 0 || examId <= 0 ||
+                questionIds == null || questionIds.isEmpty()) {
+            return -1;
+        }
+
+        Set<Integer> uniqueQuestionIds = new HashSet<>();
+
+        for (Integer questionId : questionIds) {
+            if (questionId == null || questionId <= 0 ||
+                    !uniqueQuestionIds.add(questionId)) {
+                throw new SQLException(
+                        "Invalid or duplicate question ID in selection."
+                );
+            }
+        }
+
+        String checkStudentSQL =
+                "SELECT student_id FROM students WHERE student_id = ?";
+
+        String verifyQuestionsSQL =
+                "SELECT COUNT(*) FROM questions " +
+                "WHERE exam_id = ? AND question_id IN (%s)";
+
+        String placeholders = String.join(
+                ",",
+                java.util.Collections.nCopies(questionIds.size(), "?")
+        );
+
+        verifyQuestionsSQL = String.format(
+                verifyQuestionsSQL,
+                placeholders
+        );
+
+        String insertAttemptSQL =
+                "INSERT INTO exam_attempts " +
+                "(student_id, exam_id, status, last_activity_at) " +
+                "VALUES (?, ?, 'IN_PROGRESS', CURRENT_TIMESTAMP)";
+
+        String insertQuestionSQL =
+                "INSERT INTO attempt_questions " +
+                "(attempt_id, question_id, display_order) " +
+                "VALUES (?, ?, ?)";
+
+        try (Connection con = DBConnection.getConnection()) {
+
+            con.setAutoCommit(false);
+
+            try {
+                // Verify that the student exists.
+                try (PreparedStatement ps =
+                             con.prepareStatement(checkStudentSQL)) {
+
+                    ps.setInt(1, studentId);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            con.rollback();
+                            return -1;
+                        }
+                    }
+                }
+
+                // Verify every selected question belongs to this exam.
+                try (PreparedStatement ps =
+                             con.prepareStatement(verifyQuestionsSQL)) {
+
+                    ps.setInt(1, examId);
+
+                    for (int i = 0; i < questionIds.size(); i++) {
+                        ps.setInt(i + 2, questionIds.get(i));
+                    }
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next() ||
+                                rs.getInt(1) != questionIds.size()) {
+                            throw new SQLException(
+                                    "One or more selected questions " +
+                                    "do not belong to this exam."
+                            );
+                        }
+                    }
+                }
+
+                // Create the attempt.
+                int attemptId;
+
+                try (PreparedStatement ps =
+                             con.prepareStatement(
+                                     insertAttemptSQL,
+                                     Statement.RETURN_GENERATED_KEYS)) {
+
+                    ps.setInt(1, studentId);
+                    ps.setInt(2, examId);
+
+                    int rows = ps.executeUpdate();
+
+                    if (rows == 0) {
+                        throw new SQLException(
+                                "Failed to create exam attempt."
+                        );
+                    }
+
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException(
+                                    "Could not retrieve attempt ID."
+                            );
+                        }
+
+                        attemptId = keys.getInt(1);
+                    }
+                }
+
+                // Save verified questions in display order.
+                try (PreparedStatement ps =
+                             con.prepareStatement(insertQuestionSQL)) {
+
+                    int displayOrder = 1;
+
+                    for (Integer questionId : questionIds) {
+
+                        ps.setInt(1, attemptId);
+                        ps.setInt(2, questionId);
+                        ps.setInt(3, displayOrder++);
+
+                        ps.addBatch();
+                    }
+
+                    ps.executeBatch();
+                }
+
+                con.commit();
+
+                return attemptId;
+
+            } catch (SQLException | RuntimeException e) {
+
+                con.rollback();
+                throw e;
+            }
+        }
     }
 
     public ExamAttempt getAttemptById(int attemptId) throws SQLException {
@@ -175,8 +327,6 @@ public class ExamAttemptDAO {
         }
     }
 
-    // Find inactive attempts.
-    // If last_activity_at is NULL, use started_at instead.
     public List<ExamAttempt> getInactiveAttempts(
             int inactiveSeconds) throws SQLException {
 
@@ -203,7 +353,6 @@ public class ExamAttemptDAO {
         return attempts;
     }
 
-    // Abandon only if the attempt is still inactive.
     public boolean abandonInactiveAttempt(
             int attemptId, int inactiveSeconds) throws SQLException {
 
