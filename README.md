@@ -1,494 +1,400 @@
-# Intelligent Assessment and Skill Diagnosis Platform
+﻿# Intelligent Assessment and Skill Diagnosis Platform
 
-A full-stack examination and assessment platform built with **Java, Spring Boot, React, and MySQL**. The application provides separate student and administrator portals, secure authentication, examination management, adaptive question selection, automated exam evaluation, and topic-wise performance analysis.
+A full-stack online examination and assessment platform developed using **Java, Spring Boot, React, and MySQL**. The application provides separate portals for students and administrators, secure examination management, automated evaluation, and topic-wise performance analytics.
 
-The platform is designed to make online examinations more structured, secure, and informative by combining examination workflows with performance-based assessment.
-
----
+It also features a **rule-based adaptive assessment mechanism** that selects questions based on students' previous examination performance.
 
 ## Project Overview
 
-The Intelligent Assessment and Skill Diagnosis Platform is a web-based application that allows administrators to manage examinations and students to participate in assessments through a dedicated portal.
+The platform aims to make online examinations more structured, secure, and performance-oriented.
 
-The system supports the complete examination workflow, including:
-
-- Student registration and authentication.
-- Administrator authentication and examination management.
-- Question creation and management.
-- Scheduled and active examinations.
-- Timed examination attempts.
-- Automatic submission and evaluation.
-- Examination history and result generation.
-- Topic-wise performance analysis.
-
-The application follows a layered backend architecture, with the React frontend communicating with the Spring Boot backend through REST APIs.
-
----
+Students can attend timed examinations, view results, track their examination history, and identify areas for improvement. Administrators can manage examinations, questions, students, and performance reports through a dedicated portal.
 
 ## Key Features
 
-### 1. Student Portal
-
-- Secure student login and session management.
-- View available examinations.
-- View examination schedules and details.
-- Participate in timed examinations.
-- Navigate through examination questions.
-- Submit examination responses.
+### Student Portal
+- Student registration and secure login.
+- View available examinations and instructions.
+- Attend timed multiple-choice examinations.
+- Navigate between questions and save answers.
+- Automatic submission when examination time expires.
 - View examination results and previous attempts.
-- Access performance reports and topic-wise analysis.
+- Filter examination history by attempt status.
+- View topic-wise performance analytics.
+- Attend adaptive assessments.
 
-### 2. Administrator Portal
-
+### Administrator Portal
 - Secure administrator authentication.
-- Access a dedicated administration dashboard.
-- Manage examination records.
-- Create, update, and manage questions.
-- Configure examination details and schedules.
-- Activate or deactivate examinations.
-- View examination and student performance information.
+- Dashboard with student and examination information.
+- Create, update, and manage examinations.
+- Schedule and activate/deactivate examinations.
+- Create and manage questions.
+- Assign topics and difficulty levels to questions.
+- Enable adaptive assessment for examinations.
+- View student information and examination results.
+- Access performance and topic-wise reports.
 
-### 3. Adaptive Assessment
+## Adaptive Assessment System
 
-The platform incorporates rule-based adaptive assessment functionality to support a more structured evaluation process.
+The platform includes a rule-based adaptive question selection mechanism that adjusts question selection according to a student's previous performance.
 
-- Uses assessment and performance-related information to support question selection.
-- Organizes questions using topic information.
-- Supports topic-wise assessment and performance analysis.
+### Selection Process
 
-*The adaptive assessment functionality is implemented using application logic; it should not be confused with a trained machine-learning model.*
+1. For the first attempt, the system randomly selects 20 questions because no previous performance data is available.
+2. For subsequent attempts, it analyses previous topic-wise accuracy.
+3. Topics with accuracy below 70% are identified as weaker areas.
+4. The system attempts to select:
+   - 12 questions from weaker topics.
+   - 8 questions from other topics.
+5. Question difficulty is selected based on performance:
 
-### 4. Examination Management
+| Topic Accuracy | Preferred Difficulty |
+|---|---|
+| Below 40% | Easy |
+| 40% to below 70% | Medium |
+| 70% and above | Hard |
 
-- Timed examination sessions.
-- Examination availability based on active status and configured schedules.
-- Automatic submission when the examination duration expires.
-- Automatic submission when the examination end time is reached.
-- Tracking of examination attempt status.
-- Support for multiple attempts.
-- Examination history with attempt-status filtering.
+6. If the preferred difficulty does not have enough questions, the system uses other available difficulty levels as fallbacks.
+7. Selected question IDs and their display order are stored for each examination attempt.
 
-### 5. Examination Security
+**Note:** The adaptive mechanism uses predefined performance-based rules; it does not use a trained machine-learning model.
 
-Security is an important part of the application.
+## Security Implementation
 
-- Spring Security-based authentication.
-- Password hashing using BCrypt.
-- Session-based authentication.
-- Role-based access for students and administrators.
-- Protected backend endpoints.
-- Students cannot access administrator-only functionality.
-- Students cannot access another student's examination data.
-- Correct answers are not exposed through student-facing question responses.
-- Examination attempts are not resumed after the student exits the examination.
-- Browser-tab visibility changes are handled by the examination workflow.
-- Inactive examination attempts are handled through scheduled backend processing.
+Security is implemented at the backend using Spring Security.
 
-### 6. Performance Analysis
+- **BCrypt password hashing:** Passwords are hashed before being stored.
+- **Session-based authentication:** Authenticated users maintain a server-managed session.
+- **Role-based access control:** Student and administrator permissions are handled separately.
+- **Backend authorization:** Students cannot access administrator-protected operations.
+- **Ownership validation:** Students cannot access another student's examination attempts.
+- **CSRF protection:** Configured for session-based requests.
+- **Answer protection:** Correct answers are not exposed through student-facing question responses.
+- **Prepared statements:** Used for database operations.
+- **Centralized exception handling:** Provides structured API error responses.
 
-- Examination result generation.
-- Score calculation.
-- Examination history.
-- Topic-wise performance information.
-- Student performance reports to help identify areas of strength and improvement.
+## Examination Management
 
----
+The examination workflow includes:
+
+1. Student login and examination selection.
+2. Examination attempt creation.
+3. Question assignment to the attempt.
+4. Answer submission and saving.
+5. Timer and activity monitoring.
+6. Automatic submission when the permitted duration expires.
+7. Inactivity detection and abandoned-attempt handling.
+8. Result calculation and storage.
+9. Result and examination history access.
+
+### Examination Attempt Statuses
+
+| Status | Description |
+|---|---|
+| IN_PROGRESS | Examination is active |
+| SUBMITTED | Examination has been submitted |
+| ABANDONED | Examination was abandoned |
+
+Multiple examination attempts are supported.
+
+The backend also uses database transactions and row-level locking during result processing.
+
+## Topic-Wise Performance Analytics
+
+The application evaluates student performance across individual question topics, such as Java Basics, OOP Concepts, Collections, Exception Handling, JDBC, and SQL Basics.
+
+Performance is classified as follows:
+
+| Accuracy | Classification |
+|---|---|
+| 70% and above | Strong |
+| 40% to below 70% | Developing |
+| Below 40% | Needs Improvement |
+
+These insights help students identify areas requiring improvement and support adaptive question selection.
 
 ## Technology Stack
 
-| Category | Technologies |
+| Technology | Purpose |
 |---|---|
-| Programming Language | Java 26 |
-| Backend Framework | Spring Boot 4.0.10 |
-| Backend Architecture | Controller-Service-DAO |
-| Database | MySQL |
-| Database Connectivity | JDBC |
-| Security | Spring Security |
-| Password Security | BCrypt |
-| Frontend | React 18 |
-| Build Tool | Maven |
-| Frontend Build Tool | Vite |
-| HTTP Client | Axios |
-| Routing | React Router |
-| Testing | JUnit 5, Mockito |
-| Version Control | Git and GitHub |
-| Development Environment | Visual Studio Code |
-
----
+| Java 26 | Backend development |
+| Spring Boot 4.0.10 | Backend framework |
+| Spring Security | Authentication and authorization |
+| Spring JDBC | Database connectivity and operations |
+| MySQL | Relational database |
+| SQL | Database queries |
+| React 18 | Frontend development |
+| React Router | Frontend navigation |
+| Axios | API communication |
+| HTML5, CSS3, JavaScript | Frontend development |
+| Maven | Backend build and dependency management |
+| Vite | Frontend development and build |
+| JUnit 5 | Unit testing |
+| Mockito | Dependency mocking |
+| Git and GitHub | Version control |
 
 ## Application Architecture
 
-The application follows a layered architecture that separates frontend presentation, backend request handling, business logic, database operations, and data storage.
+The backend follows a layered architecture.
 
 ```text
-                 STUDENT / ADMINISTRATOR
-                           |
-                           v
-                    REACT FRONTEND
-                           |
-                           v
-                    REST API REQUESTS
-                           |
-                           v
-                  SPRING BOOT BACKEND
-                           |
-             +-------------+-------------+
-             |             |             |
-             v             v             v
-        CONTROLLER      SERVICE       SECURITY
-             |             |             |
-             +-------------+-------------+
-                           |
-                           v
-                       DAO LAYER
-                           |
-                           v
-                     JDBC CONNECTION
-                           |
-                           v
-                       MYSQL DATABASE
+             REACT FRONTEND
+                    |
+                AXIOS / HTTP
+                    |
+            SPRING BOOT REST API
+                    |
+          -----------------------
+          |          |          |
+      CONTROLLER  SECURITY     DTO
+          |
+        SERVICE
+          |
+          DAO
+          |
+      SPRING JDBC
+          |
+         MYSQL
 ```
 
 ### Backend Layers
 
-**Controller Layer**
+| Layer | Responsibility |
+|---|---|
+| Controller | Handles HTTP requests and responses |
+| Service | Implements business logic |
+| DAO | Performs database operations |
+| Model | Represents application entities |
+| DTO | Transfers request and response data |
+| Security | Manages authentication and authorization |
+| Exception | Handles application exceptions |
 
-- Handles incoming HTTP requests.
-- Exposes REST API endpoints.
-- Connects frontend requests with backend services.
-
-**Service Layer**
-
-- Contains application business logic.
-- Handles examination workflows.
-- Manages authentication-related operations and result processing.
-- Applies examination rules and validation.
-
-**DAO Layer**
-
-- Handles database operations.
-- Executes SQL queries using JDBC.
-- Separates database access from business logic.
-
-**Security Layer**
-
-- Configures Spring Security.
-- Handles authentication and authorization.
-- Manages user roles and protected resources.
-- Supports secure session-based access.
-
----
+The backend uses JDBC-based database access rather than JPA or Hibernate.
 
 ## Project Structure
 
 ```text
-Intelligent-Assessment-and-Skill-Diagnosis-Platform/
-|
-|-- src/
-|   |-- main/
-|   |   |-- java/
-|   |   |   |-- com/
-|   |   |       |-- exam/
-|   |   |           |-- controller/
-|   |   |           |-- service/
-|   |   |           |-- dao/
-|   |   |           |-- model/
-|   |   |           |-- security/
-|   |   |           |-- config/
-|   |   |
-|   |   |-- resources/
-|   |       |-- application.properties
-|   |
-|   |-- test/
-|       |-- java/
-|           |-- com/
-|               |-- exam/
-|                   |-- service/
-|
-|-- frontend/
-|   |-- src/
-|   |   |-- components/
-|   |   |-- pages/
-|   |   |-- context/
-|   |   |-- services/
-|   |   |-- assets/
-|   |
-|   |-- public/
-|   |-- package.json
-|   |-- vite.config.js
-|
-|-- Screenshots/
-|
-|-- pom.xml
-|-- README.md
+Online-Examination-System/
+â”‚
+â”œâ”€â”€ Screenshots/
+â”‚
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ main/
+â”‚   â”‚   â”œâ”€â”€ java/com/exam/
+â”‚   â”‚   â”‚   â”œâ”€â”€ controller/
+â”‚   â”‚   â”‚   â”œâ”€â”€ dao/
+â”‚   â”‚   â”‚   â”œâ”€â”€ db/
+â”‚   â”‚   â”‚   â”œâ”€â”€ dto/
+â”‚   â”‚   â”‚   â”œâ”€â”€ exception/
+â”‚   â”‚   â”‚   â”œâ”€â”€ model/
+â”‚   â”‚   â”‚   â”œâ”€â”€ security/
+â”‚   â”‚   â”‚   â””â”€â”€ service/
+â”‚   â”‚   â”‚
+â”‚   â”‚   â””â”€â”€ resources/
+â”‚   â”‚
+â”‚   â””â”€â”€ test/
+â”‚       â””â”€â”€ java/com/exam/service/
+â”‚
+â”œâ”€â”€ frontend/
+â”‚   â””â”€â”€ src/
+â”‚       â”œâ”€â”€ components/
+â”‚       â”œâ”€â”€ context/
+â”‚       â”œâ”€â”€ hooks/
+â”‚       â”œâ”€â”€ pages/
+â”‚       â”œâ”€â”€ services/
+â”‚       â””â”€â”€ styles/
+â”‚
+â”œâ”€â”€ pom.xml
+â””â”€â”€ README.md
 ```
-
----
-
-## Security Implementation
-
-The application uses Spring Security to protect backend resources and manage authenticated sessions.
-
-### Authentication
-
-- User credentials are verified by the backend.
-- Passwords are stored using BCrypt hashing rather than plain text.
-- Authentication is managed through server-side security sessions.
-- The authenticated user's identity and role are used to authorize protected operations.
-
-### Authorization
-
-The application separates student and administrator access.
-
-| Functionality | Student | Administrator |
-|---|---|---|
-| Student portal | Yes | No |
-| Administrator portal | No | Yes |
-| View available examinations | Yes | As permitted |
-| Attempt examinations | Yes | No |
-| Manage questions | No | Yes |
-| Manage examinations | No | Yes |
-| View own examination results | Yes | As permitted |
-| Access another student's private attempt | No | As permitted by administrative functionality |
-
-### Examination Data Protection
-
-- Correct answers are excluded from student-facing question responses.
-- Students are restricted from accessing another student's examination attempts.
-- Backend authorization checks protect examination-related resources.
-
----
-
-## Examination Attempt Management
-
-The platform maintains examination attempt information and tracks the state of each attempt.
-
-The supported attempt statuses include:
-
-| Status | Description |
-|---|---|
-| `IN_PROGRESS` | The examination attempt is currently active. |
-| `SUBMITTED` | The examination has been submitted. |
-| `ABANDONED` | The examination attempt was ended without normal submission. |
-
-The examination workflow also includes:
-
-- Automatic submission when the examination duration expires.
-- Automatic submission when the examination schedule ends.
-- Inactivity monitoring through a scheduled backend process.
-- Handling of examination exit and browser-tab visibility changes.
-- Prevention of resuming an ended examination attempt.
-
----
-
-## Database Design
-
-The application uses MySQL as its relational database.
-
-The database manages information related to users, examinations, questions, attempts, student responses, and examination results.
-
-Core database entities include:
-
-- **Users:** Stores user account and authentication-related information.
-- **Examinations:** Stores examination details, availability, and scheduling information.
-- **Questions:** Stores question content, answer options, marks, correct-answer information, and topic details.
-- **Exam Attempts:** Tracks individual student examination attempts and their statuses.
-- **Student Answers:** Stores student responses associated with examination attempts and questions.
-- **Examination Results:** Stores examination evaluation and result information.
-
-Database operations are implemented through JDBC and the DAO layer.
-
----
 
 ## API Overview
 
-The Spring Boot backend exposes REST APIs for the frontend.
+The backend provides REST APIs for the following operations:
 
-The API functionality is organized around the following application modules:
-
-| Module | Responsibility |
+| API Base Path | Functionality |
 |---|---|
-| Authentication | Login, logout, and authenticated-user information |
-| Students | Student-related operations |
-| Administrators | Administrator functionality |
-| Examinations | Examination management and availability |
-| Questions | Question management and retrieval |
-| Examination Attempts | Starting, tracking, and submitting attempts |
-| Student Answers | Saving examination responses |
-| Results | Result generation and retrieval |
-| Performance | Performance and topic-wise analysis |
+| `/api/auth` | Authentication, session management and logout |
+| `/api/students` | Student registration and student operations |
+| `/api/admin` | Administrator operations |
+| `/api/admin/dashboard` | Administrator dashboard |
+| `/api/admin/reports` | Examination and performance reports |
+| `/api/exams` | Examination management |
+| `/api/questions` | Question management |
+| `/api/attempts` | Examination attempts, answers and submission |
+| `/api/student/analytics` | Student topic-wise analytics |
 
-The frontend communicates with these APIs using Axios.
+## Database Design
 
----
+The application uses MySQL with the database name `online_exam_system`.
 
-## Testing
+| Table | Purpose |
+|---|---|
+| students | Student account information |
+| admins | Administrator account information |
+| exams | Examination details and schedules |
+| questions | Questions, options, topics and difficulty |
+| exam_attempts | Examination attempt records |
+| student_answers | Answers submitted by students |
+| attempt_questions | Questions assigned to individual attempts |
 
-Backend testing is implemented using **JUnit 5 and Mockito**.
-
-The project includes tests covering important service-layer functionality, including:
-
-- Administrator service operations.
-- Examination attempt management.
-- Examination result processing.
-- Attempt inactivity scheduling.
-
-**Latest recorded backend test result:**
-
-| Metric | Result |
-|---|---:|
-| Tests executed | 115 |
-| Failures | 0 |
-| Errors | 0 |
-
-The frontend production build was also verified successfully using Vite.
-
----
+The `attempt_questions` table stores the questions assigned to each attempt along with their display order.
 
 ## Installation and Setup
 
 ### Prerequisites
 
-Install the following before running the application:
-
-- Java Development Kit (JDK) 26
+- JDK 26
 - Apache Maven
 - MySQL Server
 - Node.js and npm
 - Git
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/madhurireddygurram/Intelligent-Assessment-and-Skill-Diagnosis-Platform.git
+git clone https://github.com/madhurireddygurram/Online-Examination-System.git
 ```
+
+### 2. Navigate to the project
 
 ```bash
-cd Intelligent-Assessment-and-Skill-Diagnosis-Platform
+cd Online-Examination-System
 ```
 
-### 2. Configure the Database
+### 3. Create the database
 
-Create the MySQL database:
+In MySQL, execute:
 
 ```sql
 CREATE DATABASE online_exam_system;
 ```
 
-Configure the database connection in:
+Configure the required database tables before running the application. A standalone SQL initialization script is not currently included in the repository.
 
-```text
-src/main/resources/application.properties
+### 4. Configure database connectivity
+
+Open:
+
+`src/main/resources/application.properties`
+
+Configure your MySQL credentials:
+
+```properties
+spring.application.name=online-examination-system
+
+spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_system
+spring.datasource.username=root
+spring.datasource.password=YOUR_MYSQL_PASSWORD
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+server.port=8080
 ```
 
-Update the database URL, username, and password according to your local MySQL configuration.
+Replace the username and password with your local MySQL credentials.
 
-### 3. Run the Backend
+### 5. Run the backend
 
-From the project root directory:
+From the project root:
 
 ```bash
 mvn clean install
-```
-
-Start the Spring Boot application:
-
-```bash
 mvn spring-boot:run
 ```
 
-The backend runs on:
+Backend URL: `http://localhost:8080`
 
-```text
-http://localhost:8080
-```
+### 6. Run the frontend
 
-### 4. Run the Frontend
-
-Open a separate terminal:
+Open another terminal:
 
 ```bash
 cd frontend
-```
-
-Install dependencies:
-
-```bash
 npm install
-```
-
-Start the React development server:
-
-```bash
 npm run dev
 ```
 
-Open the local frontend URL displayed by Vite, usually:
+Frontend URL: `http://localhost:5173`
 
-```text
-http://localhost:5173
+## Testing
+
+The backend includes automated unit tests using **JUnit 5 and Mockito**.
+
+The test suites cover:
+
+- Administrator and student service operations.
+- Examination creation and management.
+- Examination attempt lifecycle.
+- Result calculation and submission.
+- Inactivity detection.
+- Question management.
+- Adaptive question selection.
+
+Run the backend tests:
+
+```bash
+mvn clean test
 ```
 
----
+### Latest Verified Backend Test Results
+
+| Test Suite | Tests Passed |
+|---|---:|
+| AdminServiceTest | 12 |
+| AttemptInactivitySchedulerTest | 7 |
+| ExamAttemptServiceTest | 28 |
+| ExamResultServiceTest | 13 |
+| ExamServiceTest | 22 |
+| QuestionSelectionServiceTest | 9 |
+| QuestionServiceTest | 12 |
+| StudentServiceTest | 12 |
+| **Total** | **115** |
+
+**115 tests passed â€” 0 failures, 0 errors.**
+
+The frontend production build was also successfully verified using:
+
+```bash
+cd frontend
+npm run build
+```
 
 ## Screenshots
 
 ### Landing Page
-
 ![Landing Page](Screenshots/Landing-Page.png)
 
 ### Student Dashboard
-
 ![Student Dashboard](Screenshots/Student-Dashboard.png)
 
 ### Available Examinations
-
 ![Available Examinations](Screenshots/Available-Exams.png)
 
 ### Examination Interface
-
 ![Examination Interface](Screenshots/Examination-Interface.png)
 
 ### Examination Result
-
 ![Examination Result](Screenshots/Exam-Result.png)
 
 ### Student Performance Report
-
 ![Student Performance Report](Screenshots/Student-Performance-Report.png)
 
 ### Administrator Dashboard
-
 ![Administrator Dashboard](Screenshots/Admin-Dashboard.png)
 
 ### Administrator Question Management
-
 ![Administrator Question Management](Screenshots/Admin-Question-Management.png)
-
----
-
-## Future Enhancements
-
-- More advanced adaptive question-selection strategies.
-- Expanded topic-wise skill diagnosis.
-- Additional examination analytics and reporting.
-- Enhanced assessment and learning recommendations.
-- Further improvements to examination security and monitoring.
-
----
-
 ## Author
 
 **Madhuri Gurram**
 
-B.Tech – Computer Science and Engineering
-
-Sri Indu College of Engineering and Technology
+B.Tech - Computer Science and Engineering
 
 GitHub: [madhurireddygurram](https://github.com/madhurireddygurram)
 
-Project Repository: [Intelligent Assessment and Skill Diagnosis Platform](https://github.com/madhurireddygurram/Intelligent-Assessment-and-Skill-Diagnosis-Platform)
+**Project Repository:** [Online Examination & Assessment System](https://github.com/madhurireddygurram/Online-Examination-System)
 
 ---
 
-*Developed as a full-stack academic project using Java, Spring Boot, React, and MySQL.*
+*Built with Java, Spring Boot, React, JDBC, and MySQL.*
+
