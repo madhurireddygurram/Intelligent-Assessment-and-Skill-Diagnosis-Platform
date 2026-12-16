@@ -359,31 +359,6 @@ cd frontend
 npm run build
 ```
 
-## Screenshots
-
-### Landing Page
-![Landing Page](Screenshots/Landing-Page.png)
-
-### Student Dashboard
-![Student Dashboard](Screenshots/Student-Dashboard.png)
-
-### Available Examinations
-![Available Examinations](Screenshots/Available-Exams.png)
-
-### Examination Interface
-![Examination Interface](Screenshots/Examination-Interface.png)
-
-### Examination Result
-![Examination Result](Screenshots/Exam-Result.png)
-
-### Student Performance Report
-![Student Performance Report](Screenshots/Student-Performance-Report.png)
-
-### Administrator Dashboard
-![Administrator Dashboard](Screenshots/Admin-Dashboard.png)
-
-### Administrator Question Management
-![Administrator Question Management](Screenshots/Admin-Question-Management.png)
 ## Author
 
 **Madhuri Gurram**
