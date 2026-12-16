@@ -385,7 +385,7 @@ npm run build
 
 **Madhuri Gurram**
 
-B.Tech – Computer Science and Engineering
+B.Tech - Computer Science and Engineering
 
 GitHub: [madhurireddygurram](https://github.com/madhurireddygurram)
 
