@@ -384,7 +384,6 @@ npm run build
 
 ### Administrator Question Management
 ![Administrator Question Management](Screenshots/Admin-Question-Management.png)
-
 ## Author
 
 **Madhuri Gurram**
