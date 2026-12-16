@@ -1,4 +1,4 @@
-# Intelligent Assessment and Skill Diagnosis Platform
+﻿# Intelligent Assessment and Skill Diagnosis Platform
 
 A full-stack online examination and assessment platform developed using **Java, Spring Boot, React, and MySQL**. The application provides separate portals for students and administrators, secure examination management, automated evaluation, and topic-wise performance analytics.
 
@@ -175,37 +175,37 @@ The backend uses JDBC-based database access rather than JPA or Hibernate.
 
 ```text
 Online-Examination-System/
-│
-├── Screenshots/
-│
-├── src/
-│   ├── main/
-│   │   ├── java/com/exam/
-│   │   │   ├── controller/
-│   │   │   ├── dao/
-│   │   │   ├── db/
-│   │   │   ├── dto/
-│   │   │   ├── exception/
-│   │   │   ├── model/
-│   │   │   ├── security/
-│   │   │   └── service/
-│   │   │
-│   │   └── resources/
-│   │
-│   └── test/
-│       └── java/com/exam/service/
-│
-├── frontend/
-│   └── src/
-│       ├── components/
-│       ├── context/
-│       ├── hooks/
-│       ├── pages/
-│       ├── services/
-│       └── styles/
-│
-├── pom.xml
-└── README.md
+â”‚
+â”œâ”€â”€ Screenshots/
+â”‚
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ main/
+â”‚   â”‚   â”œâ”€â”€ java/com/exam/
+â”‚   â”‚   â”‚   â”œâ”€â”€ controller/
+â”‚   â”‚   â”‚   â”œâ”€â”€ dao/
+â”‚   â”‚   â”‚   â”œâ”€â”€ db/
+â”‚   â”‚   â”‚   â”œâ”€â”€ dto/
+â”‚   â”‚   â”‚   â”œâ”€â”€ exception/
+â”‚   â”‚   â”‚   â”œâ”€â”€ model/
+â”‚   â”‚   â”‚   â”œâ”€â”€ security/
+â”‚   â”‚   â”‚   â””â”€â”€ service/
+â”‚   â”‚   â”‚
+â”‚   â”‚   â””â”€â”€ resources/
+â”‚   â”‚
+â”‚   â””â”€â”€ test/
+â”‚       â””â”€â”€ java/com/exam/service/
+â”‚
+â”œâ”€â”€ frontend/
+â”‚   â””â”€â”€ src/
+â”‚       â”œâ”€â”€ components/
+â”‚       â”œâ”€â”€ context/
+â”‚       â”œâ”€â”€ hooks/
+â”‚       â”œâ”€â”€ pages/
+â”‚       â”œâ”€â”€ services/
+â”‚       â””â”€â”€ styles/
+â”‚
+â”œâ”€â”€ pom.xml
+â””â”€â”€ README.md
 ```
 
 ## API Overview
@@ -350,7 +350,7 @@ mvn clean test
 | StudentServiceTest | 12 |
 | **Total** | **115** |
 
-**115 tests passed — 0 failures, 0 errors.**
+**115 tests passed â€” 0 failures, 0 errors.**
 
 The frontend production build was also successfully verified using:
 
@@ -397,3 +397,4 @@ GitHub: [madhurireddygurram](https://github.com/madhurireddygurram)
 ---
 
 *Built with Java, Spring Boot, React, JDBC, and MySQL.*
+
