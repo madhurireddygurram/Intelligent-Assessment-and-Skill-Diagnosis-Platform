@@ -1,4 +1,4 @@
-﻿# Intelligent Assessment and Skill Diagnosis Platform
+# Intelligent Assessment and Skill Diagnosis Platform
 
 A full-stack online examination and assessment platform developed using **Java, Spring Boot, React, and MySQL**. The application provides separate portals for students and administrators, secure examination management, automated evaluation, and topic-wise performance analytics.
 
@@ -174,227 +174,23 @@ The backend uses JDBC-based database access rather than JPA or Hibernate.
 ## Project Structure
 
 ```text
-Online-Examination-System/
-â”‚
-â”œâ”€â”€ Screenshots/
-â”‚
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ main/
-â”‚   â”‚   â”œâ”€â”€ java/com/exam/
-â”‚   â”‚   â”‚   â”œâ”€â”€ controller/
-â”‚   â”‚   â”‚   â”œâ”€â”€ dao/
-â”‚   â”‚   â”‚   â”œâ”€â”€ db/
-â”‚   â”‚   â”‚   â”œâ”€â”€ dto/
-â”‚   â”‚   â”‚   â”œâ”€â”€ exception/
-â”‚   â”‚   â”‚   â”œâ”€â”€ model/
-â”‚   â”‚   â”‚   â”œâ”€â”€ security/
-â”‚   â”‚   â”‚   â””â”€â”€ service/
-â”‚   â”‚   â”‚
-â”‚   â”‚   â””â”€â”€ resources/
-â”‚   â”‚
-â”‚   â””â”€â”€ test/
-â”‚       â””â”€â”€ java/com/exam/service/
-â”‚
-â”œâ”€â”€ frontend/
-â”‚   â””â”€â”€ src/
-â”‚       â”œâ”€â”€ components/
-â”‚       â”œâ”€â”€ context/
-â”‚       â”œâ”€â”€ hooks/
-â”‚       â”œâ”€â”€ pages/
-â”‚       â”œâ”€â”€ services/
-â”‚       â””â”€â”€ styles/
-â”‚
-â”œâ”€â”€ pom.xml
-â””â”€â”€ README.md
-```
-
-## API Overview
-
-The backend provides REST APIs for the following operations:
-
-| API Base Path | Functionality |
-|---|---|
-| `/api/auth` | Authentication, session management and logout |
-| `/api/students` | Student registration and student operations |
-| `/api/admin` | Administrator operations |
-| `/api/admin/dashboard` | Administrator dashboard |
-| `/api/admin/reports` | Examination and performance reports |
-| `/api/exams` | Examination management |
-| `/api/questions` | Question management |
-| `/api/attempts` | Examination attempts, answers and submission |
-| `/api/student/analytics` | Student topic-wise analytics |
-
-## Database Design
-
-The application uses MySQL with the database name `online_exam_system`.
-
-| Table | Purpose |
-|---|---|
-| students | Student account information |
-| admins | Administrator account information |
-| exams | Examination details and schedules |
-| questions | Questions, options, topics and difficulty |
-| exam_attempts | Examination attempt records |
-| student_answers | Answers submitted by students |
-| attempt_questions | Questions assigned to individual attempts |
-
-The `attempt_questions` table stores the questions assigned to each attempt along with their display order.
-
-## Installation and Setup
-
-### Prerequisites
-
-- JDK 26
-- Apache Maven
-- MySQL Server
-- Node.js and npm
-- Git
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/madhurireddygurram/Online-Examination-System.git
-```
-
-### 2. Navigate to the project
-
-```bash
-cd Online-Examination-System
-```
-
-### 3. Create the database
-
-In MySQL, execute:
-
-```sql
-CREATE DATABASE online_exam_system;
-```
-
-Configure the required database tables before running the application. A standalone SQL initialization script is not currently included in the repository.
-
-### 4. Configure database connectivity
-
-Open:
-
-`src/main/resources/application.properties`
-
-Configure your MySQL credentials:
-
-```properties
-spring.application.name=online-examination-system
-
-spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_system
-spring.datasource.username=root
-spring.datasource.password=YOUR_MYSQL_PASSWORD
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-
-server.port=8080
-```
-
-Replace the username and password with your local MySQL credentials.
-
-### 5. Run the backend
-
-From the project root:
-
-```bash
-mvn clean install
-mvn spring-boot:run
-```
-
-Backend URL: `http://localhost:8080`
-
-### 6. Run the frontend
-
-Open another terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend URL: `http://localhost:5173`
-
-## Testing
-
-The backend includes automated unit tests using **JUnit 5 and Mockito**.
-
-The test suites cover:
-
-- Administrator and student service operations.
-- Examination creation and management.
-- Examination attempt lifecycle.
-- Result calculation and submission.
-- Inactivity detection.
-- Question management.
-- Adaptive question selection.
-
-Run the backend tests:
-
-```bash
-mvn clean test
-```
-
-### Latest Verified Backend Test Results
-
-| Test Suite | Tests Passed |
-|---|---:|
-| AdminServiceTest | 12 |
-| AttemptInactivitySchedulerTest | 7 |
-| ExamAttemptServiceTest | 28 |
-| ExamResultServiceTest | 13 |
-| ExamServiceTest | 22 |
-| QuestionSelectionServiceTest | 9 |
-| QuestionServiceTest | 12 |
-| StudentServiceTest | 12 |
-| **Total** | **115** |
-
-**115 tests passed â€” 0 failures, 0 errors.**
-
-The frontend production build was also successfully verified using:
-
-```bash
-cd frontend
-npm run build
-```
-
-## Screenshots
-
-### Landing Page
-![Landing Page](Screenshots/Landing-Page.png)
-
-### Student Dashboard
-![Student Dashboard](Screenshots/Student-Dashboard.png)
-
-### Available Examinations
-![Available Examinations](Screenshots/Available-Exams.png)
-
-### Examination Interface
-![Examination Interface](Screenshots/Examination-Interface.png)
-
-### Examination Result
-![Examination Result](Screenshots/Exam-Result.png)
-
-### Student Performance Report
-![Student Performance Report](Screenshots/Student-Performance-Report.png)
-
-### Administrator Dashboard
-![Administrator Dashboard](Screenshots/Admin-Dashboard.png)
-
-### Administrator Question Management
-![Administrator Question Management](Screenshots/Admin-Question-Management.png)
-## Author
-
-**Madhuri Gurram**
-
-B.Tech - Computer Science and Engineering
-
-GitHub: [madhurireddygurram](https://github.com/madhurireddygurram)
-
-**Project Repository:** [Online Examination & Assessment System](https://github.com/madhurireddygurram/Online-Examination-System)
-
----
-
-*Built with Java, Spring Boot, React, JDBC, and MySQL.*
-
+Intelligent-Assessment-and-Skill-Diagnosis-Platform/
+│
+├── Screenshots/
+│
+├── src/
+│   ├── main/
+│   │   ├── java/com/exam/
+│   │   │   ├── controller/
+│   │   │   ├── dao/
+│   │   │   ├── db/
+│   │   │   ├── dto/
+│   │   │   ├── exception/
+│   │   │   ├── model/
+│   │   │   ├── security/
+│   │   │   └── service/
+│   │   │
+│   │   └── resources/
+│   │
+│   └── test/
+│       └
